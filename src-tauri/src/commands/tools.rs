@@ -117,6 +117,34 @@ pub async fn stop_tool(app: AppHandle, id: String) -> Result<(), String> {
     Ok(())
 }
 
+/// 原子重启工具：在宿主侧同一把工具锁内完成 stop + start。
+/// 相比前端先 stop 再 start，避免了并发调用/连点之间交叉出孤儿进程占住记忆端口。
+#[tauri::command]
+pub async fn restart_tool(
+    app: AppHandle,
+    id: String,
+    reassign_port: Option<bool>,
+) -> Result<StartOutcome, String> {
+    let body = json!({ "reassignPort": reassign_port.unwrap_or(false) });
+    let v = call(&app, "POST", &format!("/tools/{id}/restart"), Some(body)).await?;
+
+    if v.get("pending").and_then(|x| x.as_str()) == Some("portBusy") {
+        return Ok(StartOutcome::PortBusy {
+            tool_id: id,
+            port: v.get("port").and_then(|x| x.as_u64()).unwrap_or(0) as u16,
+            occupied_by: v
+                .get("occupiedBy")
+                .and_then(|x| x.as_str())
+                .unwrap_or("other")
+                .to_string(),
+        });
+    }
+
+    let tool = parse_tool(v)?;
+    refresh_tray(&app);
+    Ok(StartOutcome::Started { tool })
+}
+
 /// 启动/停止工具后刷新托盘“后台工具”子菜单（fire-and-forget）
 fn refresh_tray(app: &AppHandle) {
     let app = app.clone();

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, watch, onUnmounted } from "vue";
+import { ref, computed, watch, onUnmounted, nextTick } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { api } from "../api/tauri";
 import type { ToolInfo } from "../types";
@@ -12,9 +12,11 @@ const id = computed(() => route.params.id as string);
 const tool = ref<ToolInfo | null>(null);
 const starting = ref(true);
 const error = ref("");
+/** iframe 加载失败 / 工具退出后显示的「重新启动」条（区别于后端没跑起来的启动错误） */
+const frameStale = ref(false);
 const logs = ref<string[]>([]);
 const showLogs = ref(false);
-/** 用于强制重建 iframe（URL 工具的「重新加载」） */
+/** 用于强制重建 iframe（重新加载成功后刷新页面，即使端口未变） */
 const frameKey = ref(0);
 /** URL 工具的嵌入限制提示（可关闭） */
 const showUrlHint = ref(true);
@@ -23,12 +25,57 @@ const showUrlHint = ref(true);
  * 非 null 表示「正在等用户决定」：重新分配端口 还是 先不启动。
  */
 const portConflict = ref<{ port: number; occupiedBy: "other" | "tool" } | null>(null);
+/** 连点重载期间若用户选择了「先不启动」，取消后续合并任务 */
+const conflictDismissed = ref(false);
 
 /** URL 工具：不跑本地进程，直接 iframe 加载外部地址 */
 const isUrl = computed(() => tool.value?.type === "url");
+/** 启动 / 重启进行中时禁用重载按钮，从交互上减少无意义连点（队列合并兜底程序触发） */
+const busy = computed(() => starting.value || reloadQueued.value);
+const reloadQueued = ref(false);
 
 let pollTimer: ReturnType<typeof setInterval> | null = null;
 let currentId = "";
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * 单工具「状态执行器」：把同一工具上的 start / reload 请求串行化并合并。
+ * - 正在执行操作时新来的请求只记录最新意图（reassign 优先保留 true），不会并发发请求；
+ * - 执行完当前这一轮后，如果期间又来了请求，只补做最后一轮（连续点 20 次也最多 2 轮）；
+ * - 离开当前工具时通过 myId 令牌让所有过期结果失效。
+ */
+let opChain: Promise<void> = Promise.resolve();
+let queuedAction: { kind: "start" | "reload"; reassign: boolean } | null = null;
+let opRunning = false;
+
+function enqueueToolOp(action: { kind: "start" | "reload"; reassign: boolean }) {
+  const myId = currentId;
+  queuedAction = {
+    kind: queuedAction?.kind === "reload" ? "reload" : action.kind,
+    reassign: !!(queuedAction?.reassign || action.reassign),
+  };
+  reloadQueued.value = true;
+
+  if (!opRunning) {
+    opRunning = true;
+    opChain = (async () => {
+      try {
+        while (queuedAction) {
+          const next = queuedAction;
+          queuedAction = null;
+          if (myId !== currentId) break;
+          if (next.reassign) conflictDismissed.value = false;
+          await runToolAction(myId, next.kind, next.reassign);
+        }
+      } finally {
+        opRunning = false;
+        reloadQueued.value = false;
+      }
+    })();
+  }
+  return opChain;
+}
 
 /** 判定工具是否已就绪：URL 工具没有端口，只看状态 */
 function isReady(t: ToolInfo | null): boolean {
@@ -42,43 +89,63 @@ function isReady(t: ToolInfo | null): boolean {
  * - 返回 "conflict"：记忆端口被占用，已弹出决策窗，调用方应停止重试
  * - 其它失败直接抛错，交给外层重试 / 提示
  */
-async function startOnce(reassignPort: boolean): Promise<"ok" | "conflict"> {
+async function startOnce(
+  reassignPort: boolean,
+  restart = false,
+): Promise<"ok" | "conflict"> {
   const myId = currentId;
-  const r = await api.startTool(myId, reassignPort);
+  const r = restart
+    ? await api.restartTool(myId, reassignPort)
+    : await api.startTool(myId, reassignPort);
   if (myId !== currentId) return "ok"; // 期间切走了，结果作废
   if (r.kind === "portBusy") {
     portConflict.value = { port: r.port, occupiedBy: r.occupiedBy };
     return "conflict";
   }
   tool.value = r.tool;
-  if (isReady(r.tool)) return "ok";
+  if (isReady(r.tool)) {
+    frameStale.value = false;
+    frameKey.value++; // 重建 iframe，避免仍显示旧进程留下的白屏/错误页
+    return "ok";
+  }
   throw new Error(
     r.tool.status === "error" ? r.tool.error || "工具启动失败" : "工具未能进入运行状态",
   );
 }
 
-/** 启动工具并加载其页面（失败自动重试：清掉残留状态再起，最多 3 次） */
-async function openTool() {
+/** 执行一轮启动 / 重载（失败自动重试，最多 3 轮） */
+async function runToolAction(
+  myId: string,
+  kind: "start" | "reload",
+  reassignPort: boolean,
+) {
   starting.value = true;
   error.value = "";
-  portConflict.value = null;
-  const myId = currentId;
+  if (kind === "start" || reassignPort) portConflict.value = null;
   try {
     for (let attempt = 0; attempt < 3; attempt++) {
-      if (myId !== currentId) return; // 期间切到别的工具了，不再继续
+      if (myId !== currentId) return; // 期间切到别的工具了
+      // 用户在弹窗点了「先不启动」后，放弃尚未执行的合并请求
+      if (conflictDismissed.value && !reassignPort && attempt === 0) return;
       if (attempt > 0) {
-        // 重试前先停掉残留状态（这正是“重新加载”按钮手动做的事）
+        // 重试前确保清掉半死不活的进程状态，并等待端口释放
         try {
           await api.stopTool(myId);
         } catch {
           /* 忽略 */
         }
-        await new Promise((r) => setTimeout(r, 800));
+        await sleep(600);
       }
       try {
-        const r = await startOnce(false);
+        // reload 走原子 restart：stop+start 在宿主锁内一气呵成；
+        // 首次启动优先走 start（若工具已在后台运行则直接复用，不重启进程）
+        const r = await startOnce(
+          reassignPort,
+          kind === "reload" || (attempt > 0 && kind === "start"),
+        );
         if (r === "conflict") return; // 已弹窗，等用户决定，不重试
         if (myId !== currentId) return;
+        await refreshLogs();
         return; // 成功
       } catch (e) {
         if (attempt >= 2 || myId !== currentId) {
@@ -88,6 +155,7 @@ async function openTool() {
           return;
         }
         // 否则循环自动重试，不打扰用户
+        await sleep(300);
       }
     }
   } finally {
@@ -95,34 +163,32 @@ async function openTool() {
   }
 }
 
+/** 首次打开 / 重试：只启动（已在后台运行则不重启进程） */
+function openTool() {
+  conflictDismissed.value = false;
+  return enqueueToolOp({ kind: "start", reassign: false });
+}
+
 /** 用户在弹窗里选择「重新分配端口并启动」 */
-async function confirmReassign() {
+function confirmReassign() {
+  conflictDismissed.value = false;
   portConflict.value = null;
-  starting.value = true;
-  error.value = "";
-  try {
-    const r = await startOnce(true);
-    if (r === "ok") {
-      await refreshLogs();
-      startPolling();
-    }
-  } catch (e) {
-    error.value = (e as Error)?.message ?? String(e);
-  } finally {
-    starting.value = false;
-  }
+  enqueueToolOp({ kind: "start", reassign: true });
 }
 
 /** 用户在弹窗里选择「先不启动」：工具保持停止，下次打开会重新检查端口 */
 function cancelConflict() {
+  conflictDismissed.value = true;
+  queuedAction = null;
   portConflict.value = null;
   router.push("/");
 }
 
-/** 「重试启动」：用户已去关掉占用程序，重新走一遍启动流程（端口没变，数据不丢） */
+/** 「重试启动」：已去关掉占用程序（或刚才端口只是短暂未释放），重走启动流程（不换端口、数据不丢） */
 async function retryConflict() {
+  conflictDismissed.value = false;
   portConflict.value = null;
-  await openTool();
+  await enqueueToolOp({ kind: "reload", reassign: false });
 }
 
 /** 界面关闭时是否需要停掉进程：URL 工具没有进程，后台常驻工具不随界面关闭而停止 */
@@ -131,6 +197,7 @@ function shouldStop(): boolean {
 }
 
 async function stopAndBack() {
+  queuedAction = null;
   if (shouldStop()) {
     try {
       await api.stopTool(currentId);
@@ -155,13 +222,8 @@ async function reload() {
     frameKey.value++;
     return;
   }
-  try {
-    await api.stopTool(currentId);
-  } catch {
-    /* 忽略 */
-  }
-  await openTool();
-  await refreshLogs();
+  error.value = "";
+  await enqueueToolOp({ kind: "reload", reassign: false });
 }
 
 /** 用系统默认浏览器打开（目标站点禁止 iframe 嵌入时的兜底） */
@@ -174,15 +236,17 @@ async function openExternal() {
   }
 }
 
-/** 轮询工具运行状态：进程意外退出时更新 UI（URL 工具无进程、端口冲突待决策时都跳过） */
+/** 轮询工具运行状态：进程意外退出时更新 UI（URL 工具无进程、端口冲突待决策、启停操作进行中时都跳过） */
 function startPolling() {
-  if (isUrl.value || portConflict.value) return;
+  if (pollTimer) clearInterval(pollTimer);
   pollTimer = setInterval(async () => {
+    if (isUrl.value || portConflict.value || opRunning) return;
     try {
       const st = await api.toolStatus(currentId);
-      if (tool.value?.status === "running" && st.status !== "running") {
+      if (tool.value?.status === "running" && st.status !== "running" && !opRunning) {
         error.value = "工具进程已退出";
         tool.value = st;
+        frameStale.value = true;
       }
     } catch {
       /* 宿主暂不可达时忽略 */
@@ -195,11 +259,14 @@ watch(
   id,
   async (newId) => {
     if (pollTimer) clearInterval(pollTimer);
-    if (currentId && currentId !== newId) {
+    queuedAction = null;
+    conflictDismissed.value = false;
+    const prevId = currentId;
+    if (prevId && prevId !== newId) {
       // 后台常驻工具不随界面关闭而停止
       if (shouldStop()) {
         try {
-          await api.stopTool(currentId);
+          await api.stopTool(prevId);
         } catch {
           /* 忽略 */
         }
@@ -209,20 +276,24 @@ watch(
     tool.value = null;
     logs.value = [];
     error.value = "";
-    await openTool();
-    await refreshLogs();
+    portConflict.value = null;
+    frameStale.value = false;
+    openTool();
+    await nextTick();
     startPolling();
   },
   { immediate: true },
 );
 
 onUnmounted(async () => {
+  queuedAction = null;
   if (pollTimer) clearInterval(pollTimer);
   if (currentId) {
+    const leaveId = currentId;
     // 后台常驻工具不随界面关闭而停止
     if (shouldStop()) {
       try {
-        await api.stopTool(currentId);
+        await api.stopTool(leaveId);
       } catch {
         /* 忽略 */
       }
@@ -242,12 +313,19 @@ onUnmounted(async () => {
       <span v-else class="badge">未运行</span>
       <button v-if="isUrl" class="ghost" @click="openExternal">用浏览器打开</button>
       <button v-if="!isUrl" class="ghost" @click="showLogs = !showLogs">日志</button>
-      <button class="ghost" @click="reload">重新加载</button>
+      <button
+        class="ghost"
+        :disabled="!isUrl && busy"
+        :title="busy ? '正在重启，请稍候' : '重启后端并刷新页面'"
+        @click="reload"
+      >
+        {{ !isUrl && busy ? "重启中…" : "重新加载" }}
+      </button>
     </header>
 
     <div v-if="error" class="error-bar">
       {{ error }}
-      <button class="ghost" @click="openTool">重试</button>
+      <button class="ghost" :disabled="busy" @click="openTool">重新启动</button>
     </div>
 
     <div v-if="isUrl && showUrlHint" class="url-hint">
@@ -341,6 +419,10 @@ onUnmounted(async () => {
 .badge.ok {
   color: var(--ok);
   border-color: var(--ok);
+}
+.topbar button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 .error-bar {
   display: flex;

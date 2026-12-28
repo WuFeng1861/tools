@@ -273,7 +273,9 @@ class PortPool {
   constructor(range) {
     this.start = range[0];
     this.end = range[1];
-    this.used = new Set();
+    // 引用计数：极端情况下新旧两代运行实例短暂共用同一记忆端口时，
+    // 旧实例退出不能误删新实例对端口的占用登记。
+    this.used = new Map(); // port -> refCount
     /**
      * 已被其它工具「记住」的端口。随机分配时必须避开：
      * 否则 A 停止后它记住的端口会被 B 抢走，A 下次启动就只能换端口，
@@ -285,10 +287,17 @@ class PortPool {
   reserve(ports) {
     this.reserved = new Set(ports);
   }
+  _retain(port) {
+    this.used.set(port, (this.used.get(port) || 0) + 1);
+  }
   async acquire(prefer) {
     if (prefer) {
       if (!this.used.has(prefer) && (await isPortFree(prefer))) {
-        this.used.add(prefer);
+        // await 期间可能已被并发分配占走（外层有按工具锁，跨工具仍需复查）
+        if (this.used.has(prefer)) {
+          throw new Error(`端口 ${prefer} 已被占用`);
+        }
+        this._retain(prefer);
         return prefer;
       }
       throw new Error(`端口 ${prefer} 已被占用`);
@@ -298,16 +307,22 @@ class PortPool {
         this.start + Math.floor(Math.random() * (this.end - this.start));
       if (this.used.has(p)) continue;
       if (this.reserved.has(p)) continue; // 留给记住它的那个工具
-      this.used.add(p); // 先同步占位：await 期间别的并发分配看得到，不会撞车
+      this._retain(p); // 先同步占位：await 期间别的并发分配看得到，不会撞车
       if (await isPortFree(p)) {
+        if ((this.used.get(p) || 0) > 1) {
+          this.release(p);
+          continue;
+        }
         return p;
       }
-      this.used.delete(p);
+      this.release(p);
     }
     throw new Error("无法分配空闲端口");
   }
   release(port) {
-    this.used.delete(port);
+    const n = this.used.get(port) || 0;
+    if (n <= 1) this.used.delete(port);
+    else this.used.set(port, n - 1);
   }
   /** 该端口是否正被平台上运行中的工具占用 */
   isUsed(port) {
@@ -561,6 +576,7 @@ function killTreeSync(pid) {
 /** Windows 保持 taskkill /T /F；等待结束后才把停止操作返回给界面。 */
 function killTree(proc) {
   const pid = proc.pid;
+  if (!pid) return Promise.resolve();
   if (process.platform === "linux") {
     // 先订阅再发信号，避免停止刚返回、重启就遇到尚未释放的旧端口。
     return new Promise((resolve, reject) => {
@@ -584,8 +600,66 @@ function killTree(proc) {
     });
   }
   return new Promise((resolve) => {
-    execFile("taskkill", ["/pid", String(pid), "/T", "/F"],
-      { windowsHide: true }, () => resolve());
+    const child = execFile("taskkill", ["/pid", String(pid), "/T", "/F"],
+      { windowsHide: true, timeout: 5000 }, () => resolve());
+    child.on("error", () => resolve());
+  });
+}
+
+/** 等待端口真正释放（进程退出与 socket 关闭之间可能有毫秒级窗口） */
+async function waitForPortFree(port, timeoutMs = 3000) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if (await isPortFree(port)) return true;
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  return isPortFree(port);
+}
+
+/** 找出正在监听指定 TCP 端口的 pid 列表（best-effort，失败返回空数组） */
+function findListenerPids(port) {
+  return new Promise((resolve) => {
+    const cmd = process.platform === "win32" ? "netstat" : "sh";
+    const args = process.platform === "win32"
+      ? ["-ano", "-p", "tcp"]
+      : ["-c", `ss -H -ltnp "sport = :${port}" 2>/dev/null || lsof -nP -iTCP:${port} -sTCP:LISTEN -t 2>/dev/null`];
+    execFile(cmd, args, { windowsHide: true, timeout: 5000, maxBuffer: 8 * 1024 * 1024 }, (err, stdout) => {
+      const pids = new Set();
+      for (const line of String(stdout || "").split(/\r?\n/)) {
+        if (process.platform === "win32") {
+          const cols = line.trim().split(/\s+/);
+          if (cols.length >= 5 && cols[0] === "TCP" && cols[3] === "LISTENING") {
+            const localPort = Number(cols[1].slice(cols[1].lastIndexOf(":") + 1));
+            const pid = Number(cols[4]);
+            if (localPort === port && Number.isInteger(pid) && pid > 1) pids.add(pid);
+          }
+        } else {
+          // ss 的 pid=123 或 lsof 直接输出的纯数字行
+          for (const m of line.matchAll(/pid=(\d+)/g)) pids.add(Number(m[1]));
+          const trimmed = line.trim();
+          if (/^\d+$/.test(trimmed)) pids.add(Number(trimmed));
+        }
+      }
+      resolve([...pids]);
+    });
+  });
+}
+
+/** 读取进程的命令行（用于判断占用端口的进程是不是本工具遗留的孤儿） */
+function getCommandLine(pid) {
+  return new Promise((resolve) => {
+    if (process.platform === "win32") {
+      execFile(
+        "powershell",
+        ["-NoProfile", "-Command", `(Get-CimInstance Win32_Process -Filter "ProcessId=${pid}").CommandLine`],
+        { windowsHide: true, timeout: 4000 },
+        (err, stdout) => resolve(err ? "" : String(stdout || "").trim()),
+      );
+    } else {
+      fs.readFile(`/proc/${pid}/cmdline`, "utf8", (err, data) => {
+        resolve(err ? "" : String(data).split("\0").join(" ").trim());
+      });
+    }
   });
 }
 
@@ -985,12 +1059,23 @@ function createStaticServer(toolDir, entry) {
  */
 async function resolveToolPort(id, m, reassignPort) {
   // manifest 显式指定的端口：语义就是"必须用这个"，占用则直接报错
-  if (m.port) return { port: await pool.acquire(m.port) };
+  if (m.port) {
+    if (!(await isPortFree(m.port))) await reclaimOrphanOnPort(id, m.port);
+    return { port: await pool.acquire(m.port) };
+  }
 
   const remembered = Number(portMap[id]) || 0;
   if (remembered && !reassignPort) {
     const byTool = pool.isUsed(remembered);
-    if (byTool || !(await isPortFree(remembered))) {
+    let free = false;
+    if (!byTool) {
+      // 旧进程刚被杀掉时，端口释放可能有短暂延迟，最多再宽限约 1.2 秒
+      for (let i = 0; i < 3; i++) {
+        if (await isPortFree(remembered)) { free = true; break; }
+        await new Promise((r) => setTimeout(r, 200));
+      }
+    }
+    if (byTool || !free) {
       log(
         `工具 ${id} 的记忆端口 ${remembered} 被占用` +
           `（${byTool ? "另一个运行中的工具" : "系统上的其它程序"}），等待用户决定`,
@@ -1070,7 +1155,76 @@ async function listTools() {
   );
 }
 
-async function startTool(id, opts = {}) {
+// ------------------------------------------------ 工具启停串行化与孤儿回收
+/**
+ * 按工具 id 串行执行生命周期操作（start / stop / restart 共用一把锁）。
+ * 没有它时，前端连续点击「重新加载」发出的多组 stop→start 会互相交叉：
+ * A 的 stop 杀掉 B 刚启动的进程、两个 start 同时绑同一个记忆端口报 EADDRINUSE，
+ * 甚至启动失败留下的孤儿进程继续占端口导致后续永远 portBusy。
+ */
+const toolLocks = new Map(); // id -> Promise
+
+function withToolLock(id, fn) {
+  const prev = toolLocks.get(id) || Promise.resolve();
+  const next = prev.then(fn, fn);
+  // 不让链因一次 reject 而中断，且尾部 promise 永不 reject
+  const tail = next.then(() => {}, () => {});
+  toolLocks.set(id, tail);
+  return tail.then(() => next);
+}
+
+/** 占用端口的进程若是本工具的遗留孤儿（命令行指向 toolbox/<id>/），自动清理并等待端口释放 */
+async function reclaimOrphanOnPort(id, port) {
+  const toolDir = path.join(TOOLBOX_DIR, id);
+  const pids = await findListenerPids(port);
+  let killed = 0;
+  for (const pid of pids) {
+    if (pid === process.pid || !pidAlive(pid)) continue;
+    const cmd = await getCommandLine(pid);
+    // 校验路径边界，避免把 toolbox/<id>-other 误判为 toolbox/<id> 的子目录
+    const normCmd = cmd.replace(/\//g, "\\").toLowerCase();
+    const normDir = path.resolve(toolDir).replace(/\//g, "\\").toLowerCase();
+    if (!normCmd || (!normCmd.includes(normDir + "\\") && !normCmd.includes(path.join(toolDir, "app.js").toLowerCase()))) {
+      continue;
+    }
+    log(`端口 ${port} 被工具 ${id} 的遗留孤儿进程 pid=${pid} 占用，自动回收`);
+    try {
+      killTreeSync(pid);
+      killed++;
+    } catch (e) {
+      log(`回收孤儿进程 pid=${pid} 失败: ${e.message}`);
+    }
+  }
+  if (killed > 0) {
+    await waitForPortFree(port, 3000);
+    return true;
+  }
+  return false;
+}
+
+/** 关闭静态服务并等待 close 回调（最多等 2 秒） */
+function closeStaticServer(server) {
+  return new Promise((resolve) => {
+    const timer = setTimeout(resolve, 2000);
+    try {
+      server.close(() => {
+        clearTimeout(timer);
+        resolve();
+      });
+      // 立即断开 keep-alive 空闲连接，否则浏览器长连接会让 close 一直等下去
+      server.closeAllConnections?.();
+    } catch {
+      clearTimeout(timer);
+      resolve();
+    }
+  });
+}
+
+function startTool(id, opts = {}) {
+  return withToolLock(id, () => startToolLocked(id, opts));
+}
+
+async function startToolLocked(id, opts = {}) {
   const { reassignPort = false } = opts;
   const loaded = await loadManifest(id);
   if (loaded.error) throw new Error(loaded.error);
@@ -1086,12 +1240,19 @@ async function startTool(id, opts = {}) {
   if (runtimes.has(id)) return { ...m, ...getStatus(id) };
 
   const toolDir = path.join(TOOLBOX_DIR, id);
+  const entryScript = path.join(toolDir, m.main);
 
   // 端口 → origin → localStorage / IndexedDB 归属。
   // 记忆端口被占用时【绝不擅自换端口】：换端口就是换 origin，
   // 该工具此前写入的数据就访问不到了。这里停下来交回界面，由用户决定
   // 是「重新分配端口」还是「先不启动」。
+  // 例外：占用者若是本工具此前崩溃/失联留下的孤儿进程，先自动回收再复用原端口。
   const previousPort = Number(portMap[id]) || 0;
+  if (!reassignPort && previousPort && !m.port && !pool.isUsed(previousPort)) {
+    if (!(await isPortFree(previousPort))) {
+      await reclaimOrphanOnPort(id, previousPort);
+    }
+  }
   const got = await resolveToolPort(id, m, reassignPort);
   if (got.pending) return got;
   const port = got.port;
@@ -1125,6 +1286,7 @@ async function startTool(id, opts = {}) {
       port,
       ring: makeRingBuffer(),
       startedAt: Date.now(),
+      releasePort: () => pool.release(port),
     };
     runtimes.set(id, state);
     server.on("error", (err) => state.ring.push(`[host] 静态服务错误: ${err.message}`));
@@ -1132,7 +1294,9 @@ async function startTool(id, opts = {}) {
     return { ...m, ...getStatus(id) };
   }
 
-  const proc = spawn(process.execPath, [path.join(toolDir, m.main)], {
+  let proc;
+  try {
+    proc = spawn(process.execPath, [entryScript], {
     detached: process.platform === "linux",
     cwd: toolDir,
     env: {
@@ -1145,13 +1309,25 @@ async function startTool(id, opts = {}) {
     },
     windowsHide: true,
     stdio: ["ignore", "pipe", "pipe"],
-  });
+    });
+  } catch (e) {
+    pool.release(port);
+    throw e;
+  }
   if (process.platform === "linux" && proc.pid) detachedGroups.add(proc.pid);
 
   const ring = makeRingBuffer();
   const logFile = path.join(LOGS_DIR, `${id}.log`);
   const state = { proc, port, ring, logFile, startedAt: Date.now() };
   runtimes.set(id, state);
+  let released = false;
+  const releaseOnce = () => {
+    if (released) return;
+    released = true;
+    pool.release(port);
+    if (process.platform === "linux") detachedGroups.delete(proc.pid);
+  };
+  state.releasePort = releaseOnce;
 
   const onData = (chunk) => {
     ring.push(chunk);
@@ -1166,7 +1342,7 @@ async function startTool(id, opts = {}) {
       detachedGroups.delete(proc.pid);
     }
     ring.push(`[host] 进程退出 code=${code} signal=${signal}`);
-    pool.release(port);
+    releaseOnce();
     if (runtimes.get(id) === state) runtimes.delete(id);
   });
   proc.on("error", (err) => {
@@ -1176,8 +1352,10 @@ async function startTool(id, opts = {}) {
   // 短暂等待，检测启动即崩溃
   await new Promise((r) => setTimeout(r, 300));
   if (proc.exitCode != null) {
-    runtimes.delete(id);
-    pool.release(port);
+    if (runtimes.get(id) === state) runtimes.delete(id);
+    // 主进程退出可能留下孙进程占端口，顺手清理并释放引用计数
+    await killTree(proc);
+    releaseOnce();
     throw new Error(
       `工具启动后立即退出：\n${ring.lines().slice(-8).join("\n")}`,
     );
@@ -1187,9 +1365,9 @@ async function startTool(id, opts = {}) {
   //（EADDRINUSE、启动后异步崩溃都会造成“假 running”，前端 iframe 打不开、
   // 卡在“准备就绪”直到手动重载）。失败则清理并直接报错，由前端自动重试。
   if (!(await waitForListen(port, proc, 4000))) {
-    runtimes.delete(id);
-    pool.release(port);
+    if (runtimes.get(id) === state) runtimes.delete(id);
     await killTree(proc);
+    releaseOnce();
     throw new Error(
       `工具未能正常监听端口 ${port}（进程可能已退出）：\n${ring.lines().slice(-8).join("\n")}`,
     );
@@ -1199,30 +1377,44 @@ async function startTool(id, opts = {}) {
   return { ...m, ...getStatus(id) };
 }
 
-async function stopTool(id) {
+function stopTool(id) {
+  return withToolLock(id, () => stopToolLocked(id));
+}
+
+async function stopToolLocked(id) {
   const state = runtimes.get(id);
   if (!state) return;
   // 无论清理是否成功，都要把状态和端口收回：否则进程已经没了，
   // 界面上却永远显示「运行中」，用户只能重启平台。
+  // 先摘出 runtimes：这样即使清理耗时较长，状态查询也不会误报 running，
+  // 而并发 stop/start 已由外层 toolLocks 串行化，不会互相踩状态。
+  if (runtimes.get(id) === state) runtimes.delete(id);
   try {
     if (state.server) {
-      // 静态工具：关掉宿主进程内的静态服务即可
-      try {
-        state.server.close();
-      } catch {
-        /* 忽略 */
-      }
+      // 静态工具：关掉宿主进程内的静态服务并等待真正 close
+      await closeStaticServer(state.server);
     } else if (state.proc) {
       await killTree(state.proc);
+      // 给孙进程清理留一点时间；若仍是本工具孤儿在监听，下一轮 start 也会自动回收
+      if (state.port) await reclaimOrphanOnPort(id, state.port);
     }
   } catch (e) {
     log(`停止工具 ${id} 时清理进程失败: ${e.message}`);
   } finally {
-    runtimes.delete(id);
     if (process.platform === "linux" && state.proc) detachedGroups.delete(state.proc.pid);
-    pool.release(state.port);
+    if (state.releasePort) state.releasePort();
+    else pool.release(state.port);
   }
+  if (state.port) await waitForPortFree(state.port, 2000);
   log(`工具已停止 id=${id}`);
+}
+
+/** 原子重启（在同一把工具锁内完成 stop + start），供界面「重新加载 / 重启」调用 */
+function restartTool(id, opts = {}) {
+  return withToolLock(id, async () => {
+    await stopToolLocked(id);
+    return startToolLocked(id, opts);
+  });
 }
 
 // ------------------------------------------------------------------ npm
@@ -1461,7 +1653,7 @@ async function handle(req, res) {
       });
     }
 
-    // POST /tools/:id/start | /tools/:id/stop
+    // POST /tools/:id/start | /tools/:id/stop | /tools/:id/restart
     // start 支持 body { reassignPort: true }：记忆端口被占用时，
     // 由界面确认后主动要求重新分配端口（会换掉该工具的存储位置）。
     if (method === "POST" && seg[0] === "tools" && seg.length === 3) {
@@ -1471,6 +1663,13 @@ async function handle(req, res) {
         return send(res, {
           ok: true,
           data: await startTool(id, { reassignPort: body.reassignPort === true }),
+        });
+      }
+      if (seg[2] === "restart") {
+        const body = await readJsonBody(req);
+        return send(res, {
+          ok: true,
+          data: await restartTool(id, { reassignPort: body.reassignPort === true }),
         });
       }
       if (seg[2] === "stop") {

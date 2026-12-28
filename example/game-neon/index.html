@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>霓虹堡垒 NEON BASTION — 科幻英雄塔防</title>
+  <link rel="stylesheet" href="style.css?v=19" />
+</head>
+<body>
+  <div id="app">
+    <header id="hud-top">
+      <div class="hud-left">
+        <div class="logo">NEON<span>BASTION</span></div>
+        <div class="level-info">
+          <div id="hud-level-name">—</div>
+          <div id="hud-level-sub">—</div>
+        </div>
+      </div>
+      <div class="hud-center">
+        <div class="stat core-stat">
+          <span class="stat-label">核心完整度</span>
+          <div class="bar core-bar"><div id="core-shield-fill" class="shield-fill"></div><div id="core-fill" class="fill"></div></div>
+          <span id="core-text" class="stat-value">100 / 100</span>
+        </div>
+        <div class="hud-waves">
+          <div class="hud-waves-row">
+            <div class="stat"><span class="stat-label">波次</span><span id="wave-text" class="stat-value">0 / 0</span></div>
+            <div class="stat"><span class="stat-label">敌人</span><span id="enemy-text" class="stat-value">0</span></div>
+          </div>
+          <div class="stat threat-stat hidden" id="threat-stat" title="威胁 · 无尽模式敌人强化倍率：血量封顶约 16 倍，移速与攻击随波次和时间提升并封顶"><span id="threat-text" class="stat-value">—</span></div>
+        </div>
+        <div class="fps-meter" id="fps-meter" title="游戏实时帧率 / 屏幕刷新率">
+          <span>游戏 <b id="fps-game">--</b></span>
+          <span class="fps-sep">·</span>
+          <span>屏幕 <b id="fps-screen">--</b></span>
+        </div>
+      </div>
+      <div class="hud-right">
+        <div class="energy"><span class="energy-icon"></span><span id="energy-text">0</span></div>
+        <button id="btn-repair" class="btn btn-repair hidden" title="修复核心 (R)">修复核心</button>
+        <button id="btn-next-wave" class="btn btn-wave" disabled>提前来袭</button>
+        <button id="btn-speed" class="btn" title="切换速度 (F)">速度 ×1</button>
+        <button id="btn-pause" class="btn" title="暂停 (P)">暂停</button>
+        <button id="btn-sound" class="btn" title="声音开关（音效与音乐）">声音</button>
+        <button id="btn-menu" class="btn" title="返回关卡选择">菜单</button>
+      </div>
+    </header>
+
+    <main id="stage">
+      <canvas id="game" width="1160" height="760"></canvas>
+
+      <div id="hero-hud" class="hidden">
+        <div class="hero-row">
+          <canvas id="hero-portrait" width="40" height="40"></canvas>
+          <div class="hero-bars">
+            <div class="bar hp-bar"><div id="hero-hp-fill" class="fill"></div></div>
+            <div class="hero-sub"><span id="hero-level-text">英雄 Lv.1</span><span id="hero-hp-text">100 / 100</span></div>
+          </div>
+          <div class="skills">
+            <div class="skill" id="skill-dash"><span class="key">SPC</span><span class="name">冲刺</span><div class="cd-mask"></div></div>
+            <div class="skill" id="skill-nova"><span class="key">E</span><span class="name">新星</span><div class="cd-mask"></div></div>
+            <button type="button" class="skill skill-toggle ready" id="btn-autofire" title="切换智能自瞄 (Q)"><span class="key">Q</span><span class="name">自瞄开</span></button>
+          </div>
+        </div>
+        <div id="hero-dead" class="hero-dead hidden">英雄阵亡 · 重构中 <b id="respawn-text">6</b>s</div>
+      </div>
+
+      <aside id="tower-panel" class="hidden"></aside>
+      <section id="boss-banner" class="boss-banner hidden" aria-live="polite">
+        <div class="boss-hazard top"></div>
+        <div class="boss-frame">
+          <div class="boss-emblem">
+            <canvas id="boss-icon" width="52" height="52"></canvas>
+            <span class="boss-count hidden" id="boss-count">×1</span>
+          </div>
+          <div class="boss-main">
+            <div class="boss-head">
+              <span class="boss-tag">BOSS</span>
+              <span class="boss-name" id="boss-name">泰坦</span>
+              <span class="boss-hp-num" id="boss-hp-num">0 / 0</span>
+            </div>
+            <div class="boss-bar-shell">
+              <div class="boss-bar-track">
+                <div class="boss-bar-under" id="boss-bar-under"></div>
+                <div class="boss-bar-lag" id="boss-bar-lag"></div>
+                <div class="boss-bar-cur" id="boss-bar-cur"></div>
+                <div class="boss-bar-ticks"></div>
+                <div class="boss-bar-flash" id="boss-bar-flash"></div>
+              </div>
+              <div class="boss-bars-badge" id="boss-bars-badge">×<b id="boss-bars-num">1</b></div>
+            </div>
+          </div>
+        </div>
+        <div class="boss-hazard bot"></div>
+      </section>
+      <div id="toast-wrap"></div>
+      <div id="overlay" class="overlay hidden"></div>
+    </main>
+
+    <footer id="build-bar" class="hidden">
+      <div id="build-slots"></div>
+      <div class="bar-right">
+        <button id="btn-hero-upgrade" class="btn btn-upgrade">升级英雄</button>
+        <div class="hint">WASD 移动 · 自瞄/左键射击 · 空格冲刺 · E 新星 · Q 自瞄 · 1-0 / Z C V B 建造 · U 升级 · X 出售 · N 下一波</div>
+      </div>
+    </footer>
+  </div>
+
+  <script src="js/config.js?v=19"></script>
+  <script src="js/utils.js?v=19"></script>
+  <script src="js/audio.js?v=19"></script>
+  <script src="js/entities.js?v=19"></script>
+  <script src="js/render.js?v=19"></script>
+  <script src="js/ui.js?v=19"></script>
+  <script src="js/game.js?v=19"></script>
+</body>
+</html>

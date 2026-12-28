@@ -61,6 +61,9 @@ export const api = {
   startTool: (id: string, reassignPort = false): Promise<StartOutcome> =>
     invoke("start_tool", { id, reassignPort }),
   stopTool: (id: string): Promise<void> => invoke("stop_tool", { id }),
+  /** 原子重启（宿主侧串行执行 stop + start），供「重新加载 / 重试启动」使用 */
+  restartTool: (id: string, reassignPort = false): Promise<StartOutcome> =>
+    invoke("restart_tool", { id, reassignPort }),
   toolStatus: (id: string): Promise<ToolInfo> => invoke("tool_status", { id }),
   toolLogs: (id: string, tail?: number): Promise<string[]> =>
     invoke("tool_logs", { id, tail }),

@@ -284,10 +284,19 @@ async fn http_call(
     let url = format!("http://127.0.0.1:{port}{path}");
     let client = reqwest::Client::new();
     let resp = match method {
-        "GET" => client.get(&url).send().await,
+        "GET" => client
+            .get(&url)
+            .timeout(Duration::from_secs(30))
+            .send()
+            .await,
         "POST" => {
             let b = body.unwrap_or(serde_json::Value::Null);
-            client.post(&url).json(&b).send().await
+            client
+                .post(&url)
+                .json(&b)
+                .timeout(Duration::from_secs(30))
+                .send()
+                .await
         }
         _ => return Err(format!("不支持的方法 {method}")),
     }

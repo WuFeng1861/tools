@@ -224,6 +224,8 @@ mkTool("web-bad", {
 mkLocal("local-a", "工具A");
 mkLocal("local-b", "工具B");
 mkLocal("local-c", "工具C");
+mkLocal("local-stress", "压力测试工具");
+mkLocal("local-orphan", "孤儿回收工具");
 mkLocal("local-new", "新工具"); // ports.json 里没有它 → 走随机分配
 mkStatic("page-a", "本地网页");
 
@@ -261,7 +263,15 @@ for (let i = candidates.length - 1; i > 0; i--) {
 }
 const ghostPorts = candidates.slice(0, GHOST_COUNT);
 const ghostSet = new Set(ghostPorts);
-const seed = { "local-a": P_SHARED, "local-b": P_SHARED, "local-c": P_EXT };
+const P_STRESS = await findFreePort();
+const P_ORPHAN = await findFreePort();
+const seed = {
+  "local-a": P_SHARED,
+  "local-b": P_SHARED,
+  "local-c": P_EXT,
+  "local-stress": P_STRESS,
+  "local-orphan": P_ORPHAN,
+};
 ghostPorts.forEach((p, i) => (seed["ghost-" + i] = p));
 fs.writeFileSync(portsFile, JSON.stringify(seed, null, 2));
 
@@ -514,6 +524,59 @@ try {
     !(resCooled.data || []).some((r) => Number(r.port) === P_COOLDOWN),
     "强制重试成功后该条也被移除",
   );
+
+  // --- 疯狂连点「重新加载 / 启动 / 停止」压力测试（并发交叉请求不得产生孤儿或 portBusy）---
+  const mixOut = await Promise.all([
+    ...Array.from({ length: 15 }, () =>
+      (async () => {
+        await req(HP, "POST", "/tools/local-stress/stop");
+        return req(HP, "POST", "/tools/local-stress/start", { reassignPort: false });
+      })(),
+    ),
+    ...Array.from({ length: 10 }, () =>
+      req(HP, "POST", "/tools/local-stress/restart", { reassignPort: false }),
+    ),
+  ]);
+  const noConflict = mixOut.every((r) => r.ok === true && !r.data?.pending);
+  check(noConflict, "★ 25 组并发 stop/start/restart 全部成功，无误报端口占用");
+  await wait(500);
+  const stAfter = await req(HP, "GET", "/tools/local-stress");
+  const bodyAfter = await reqRaw(P_STRESS, "/").catch(() => ({ status: 0 }));
+  const reAfter = await req(HP, "POST", "/tools/local-stress/restart", { reassignPort: false });
+  check(
+    stAfter.data?.status === "running" &&
+      stAfter.data?.port === P_STRESS &&
+      bodyAfter.status === 200 &&
+      reAfter.data?.port === P_STRESS,
+    "★ 压力过后工具仍稳定运行在原记忆端口上（端口复用、无残留孤儿）",
+  );
+  await req(HP, "POST", "/tools/local-stress/stop");
+  await wait(300);
+
+  // --- 遗留孤儿进程占用记忆端口：start 应识别并自动回收，复用原端口（不弹窗不换端口）---
+  const orphanScript = path.join(TB, "local-orphan", "app.js");
+  const realOrphan = spawn(process.execPath, [orphanScript], {
+    cwd: path.join(TB, "local-orphan"),
+    env: { ...process.env, TOOL_PORT: String(P_ORPHAN) },
+    stdio: "ignore",
+    windowsHide: true,
+  });
+  try {
+    for (let i = 0; i < 30; i++) {
+      if (await portListening(P_ORPHAN)) break;
+      await wait(100);
+    }
+    check(await portListening(P_ORPHAN), "模拟孤儿进程已占用 local-orphan 的记忆端口");
+    const oc = await req(HP, "POST", "/tools/local-orphan/start", { reassignPort: false });
+    check(
+      oc.data?.status === "running" && oc.data?.port === P_ORPHAN,
+      "★ 记忆端口被本工具遗留孤儿占用时自动回收，复用原端口启动（不触发 portBusy）",
+    );
+  } finally {
+    try { process.kill(realOrphan.pid, "SIGKILL"); } catch {}
+    await req(HP, "POST", "/tools/local-orphan/stop");
+    await wait(300);
+  }
 
   // ============ 第二轮：宿主重启后端口仍复用 ============
   await stopHost();

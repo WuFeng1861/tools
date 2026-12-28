@@ -115,6 +115,7 @@ pub fn run() {
             commands::tools::tool_status,
             commands::tools::start_tool,
             commands::tools::stop_tool,
+            commands::tools::restart_tool,
             commands::tools::tool_logs,
             commands::tools::create_tool,
             commands::tools::add_url_tool,
