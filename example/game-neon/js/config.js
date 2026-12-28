@@ -38,10 +38,45 @@ const TOWERS = {
   // ---- 手动武器：不自动索敌，由玩家指定落点，按 cd 冷却 ----
   execute:  { name: '处决者',     cat: 'attack',  cost: 240, hp: 220, range: 190, dmg: 0,  color: COLORS.white, manual: true, cd: 30, blast: 46, exec: { elite: 0.28, boss: 0.07 },
               desc: '轨道处决炮：点击选中后再左键点击射程内的位置实施打击，落点范围内的普通敌人直接秒杀，精英与泰坦改为承受其最大生命 {exec.elite|pct} / {exec.boss|pct} 的真实伤害。冷却 {cd|int} 秒（升级可缩短），部署后需先充能，打空不消耗冷却。' },
+  // ---- 地面区域建筑：不挡路、不占格，怪物与英雄可直接踩在上面 ----
+  lava:     { name: '熔岩池',     cat: 'attack',  cost: 90,  hp: 180, range: 24,  dmg: 26, rate: 0, color: '#ff5a2a', field: true, slow: 0.12, burnDps: 16, burnDur: 2.5,
+              desc: '涌出灼热熔岩覆盖地面，怪物可直接踩过：踩踏期间受到 {dmg|num} 点/秒伤害并附加灼烧（离开后继续燃烧 {burnDur|num} 秒，{burnDps|num} 点/秒）。对中毒目标伤害提高 30%。' },
+  mire:     { name: '腐蚀沼泽',   cat: 'control', cost: 75,  hp: 180, range: 24,  dmg: 0,  rate: 0, color: '#3ddc97', field: true, slow: 0.42, corrodeDmg: 8, armorShred: 6,
+              desc: '酸性泥潭覆盖地面，怪物可直接踩过：陷入沼泽减速 {slow|pct} 并受到 {corrodeDmg|num} 点/秒腐蚀伤害，护甲被削减 {armorShred|num} 点（离开后腐蚀残留 2 秒），方便炮塔集火高护甲敌人。' },
+  spore:    { name: '剧毒孢子丛', cat: 'control', cost: 110, hp: 180, range: 24,  dmg: 0,  rate: 0, color: '#a4ff3e', field: true, slow: 0.18, poisonDps: 34, poisonDur: 3.5,
+              desc: '疯长的异星毒草丛，怪物可直接踩过：缠绕减速 {slow|pct} 并感染剧毒，中毒期间每秒受到 {poisonDps|num} 点无视护甲的毒素伤害，离开草丛后仍持续 {poisonDur|num} 秒。' },
 };
-const TOWER_ORDER = ['pulse', 'tesla', 'laser', 'missile', 'cryo', 'emp', 'graviton', 'shield', 'repair', 'wall', 'bomb', 'mine', 'rift', 'execute'];
-// 建造栏热键：前 10 个为数字键，之后依次为 Z C V B
-const BUILD_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', 'z', 'c', 'v', 'b'];
+const TOWER_ORDER = ['pulse', 'tesla', 'laser', 'missile', 'cryo', 'emp', 'graviton', 'shield', 'repair', 'wall', 'bomb', 'mine', 'rift', 'execute', 'lava', 'mire', 'spore'];
+// 建造栏默认热键池：前 10 个为数字键，之后依次为 Z C V B G T Y M K（避开游戏操作键）
+const BUILD_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', 'z', 'c', 'v', 'b', 'g', 't', 'y', 'm', 'k'];
+// 已被游戏其它操作占用的按键，不能分配给建造快捷键
+const RESERVED_BUILD_KEYS = ['w', 'a', 's', 'd', 'q', 'e', 'r', 'f', 'p', 'h', 'n', 'u', 'x'];
+// 校验自定义建造快捷键：单个数字或字母且不与游戏操作冲突，合法返回小写键名，否则返回 null
+function normalizeBuildKey(k) {
+  if (typeof k !== 'string') return null;
+  k = k.toLowerCase();
+  if (!/^[0-9a-z]$/.test(k) || RESERVED_BUILD_KEYS.includes(k)) return null;
+  return k;
+}
+// 计算各建筑实际生效的建造快捷键：优先使用自定义键（不重复时），其余按槽位顺序从 BUILD_KEYS 中递补空闲键
+// list 为建筑 id 数组（通常只传已启用的建筑，保持未禁用建筑原有的默认键位）
+function computeBuildKeys(list, overrides = TowerTuning.hotkeys, defaultsList = TOWER_ORDER) {
+  const out = {}, used = {};
+  for (const t of list) {
+    const k = overrides[t];
+    if (k && !used[k]) { out[t] = k; used[k] = true; }
+  }
+  for (const t of list) {
+    if (out[t]) continue;
+    // 默认键锚定该建筑在完整建造列表中的原始槽位，禁用其它建筑不会改变本建筑的默认键
+    const slot = Math.max(0, defaultsList.indexOf(t));
+    for (let n = 0; n < BUILD_KEYS.length; n++) {
+      const k = BUILD_KEYS[(slot + n) % BUILD_KEYS.length];
+      if (!used[k]) { out[t] = k; used[k] = true; break; }
+    }
+  }
+  return out;
+}
 // 各攻击塔的索敌模式（缺省为 'first'）
 const TARGET_MODE = { missile: 'cluster', rift: 'heavy' };
 
@@ -94,13 +129,50 @@ const TUNING_FIELDS = {
   'exec.boss':  { label: '泰坦',         unit: '% 最大生命', pct: true },
   eliteCap:     { label: '精英伤害上限', unit: '% 最大生命', pct: true },
   bossCap:      { label: '泰坦伤害上限', unit: '% 最大生命', pct: true },
+  burnDps:      { label: '灼烧每秒伤害', unit: '/秒' },
+  burnDur:      { label: '灼烧持续时间', unit: '秒', step: 0.5 },
+  corrodeDmg:   { label: '腐蚀每秒伤害', unit: '/秒' },
+  armorShred:   { label: '护甲削减',     unit: '点' },
+  poisonDps:    { label: '中毒每秒伤害', unit: '/秒' },
+  poisonDur:    { label: '中毒持续时间', unit: '秒', step: 0.5 },
 };
 const TowerTuning = {
   KEY: 'neonBastionTowerTuning_v1',
   FORMAT: 'neon-bastion-tower-tuning',
   overrides: {}, // { 建筑id: { '字段名': 值 } }，只含与默认值不同的字段
   tierOverrides: {}, // { '组.等级': 值 } 全局升级倍率中与默认值不同的项
+  disabled: {}, // { 建筑id: true } 禁用的建筑（不出现在建造栏、建造快捷键无效；不影响场上已建建筑）
+  hotkeys: {}, // { 建筑id: 键名 } 自定义建造快捷键（与 BUILD_KEYS 默认槽位键不同才记录）
   _fields: null,
+  isEnabled(type) { return !!TOWER_DEFAULTS[type] && !this.disabled[type]; },
+  toggleEnabled(type) {
+    if (!TOWER_DEFAULTS[type]) return false;
+    if (this.disabled[type]) delete this.disabled[type]; else this.disabled[type] = true;
+    this.save();
+    return !this.disabled[type];
+  },
+  setAllEnabled(on) { this.disabled = {}; if (!on) for (const t in TOWER_DEFAULTS) this.disabled[t] = true; this.save(); },
+  enabledCount() { let n = 0; for (const t in TOWER_DEFAULTS) if (!this.disabled[t]) n++; return n; },
+  // 某建筑的有效建造快捷键：对当前所有启用建筑一起计算，避免互相冲突
+  effectiveHotkeys(defaultsList = TOWER_ORDER) {
+    const enabled = defaultsList.filter(t => TOWER_ORDER.includes(t) && !this.disabled[t]);
+    return computeBuildKeys(enabled, this.hotkeys, defaultsList);
+  },
+  setHotkey(type, key) {
+    if (!TOWER_DEFAULTS[type]) return false;
+    if (key === null || key === '' || key === undefined) {
+      delete this.hotkeys[type];
+      this.save();
+      return true;
+    }
+    const k = normalizeBuildKey(key);
+    if (!k) return false;
+    const defaultKey = BUILD_KEYS[TOWER_ORDER.indexOf(type)];
+    if (k === defaultKey) delete this.hotkeys[type]; else this.hotkeys[type] = k;
+    this.save();
+    return true;
+  },
+  resetHotkeys() { this.hotkeys = {}; this.save(); },
   read(def, key) { return key.split('.').reduce((o, k) => (o == null ? undefined : o[k]), def); },
   write(def, key, v) {
     const p = key.split('.');
@@ -151,8 +223,21 @@ const TowerTuning = {
     this.write(TOWERS[type], key, this.def(type, key));
     this.save();
   },
-  resetTower(type) { delete this.overrides[type]; this.applyTower(type); this.save(); },
-  resetAll() { this.overrides = {}; this.tierOverrides = {}; this.apply(); this.save(); },
+  resetTower(type) {
+    delete this.overrides[type];
+    delete this.disabled[type];
+    delete this.hotkeys[type];
+    this.applyTower(type);
+    this.save();
+  },
+  resetAll() {
+    this.overrides = {};
+    this.tierOverrides = {};
+    this.disabled = {};
+    this.hotkeys = {};
+    this.apply();
+    this.save();
+  },
   _clean(type) { const o = this.overrides[type]; if (o && !Object.keys(o).length) delete this.overrides[type]; },
   // ---------- 全局升级倍率（TIER 原地更新，所有引用处自动生效） ----------
   tierGet(key) { const f = TIER_FIELDS[key]; return TIER[f.group][f.idx]; },
@@ -227,6 +312,8 @@ const TowerTuning = {
       format: this.FORMAT, version: 2, exportedAt: new Date().toISOString(),
       towers: this.snapshot(), tier: this.tierSnapshot(),
       changes: JSON.parse(JSON.stringify(this.overrides)), tierChanges: { ...this.tierOverrides },
+      disabled: Object.keys(this.disabled).filter(t => this.disabled[t]),
+      hotkeys: { ...this.hotkeys },
     };
   },
   // 解析导入内容并整体替换当前修改：优先使用完整快照 towers / tier，其次差量 changes / tierChanges，
@@ -278,14 +365,31 @@ const TowerTuning = {
     }
     if (tierDiff) for (const key in tierDiff) if (!this._importTierField(nextTier, key, tierDiff[key])) ignored++;
     const tierCount = Object.keys(nextTier).length;
+    const nextDisabled = {};
+    if (Array.isArray(data.disabled)) {
+      for (const t of data.disabled) {
+        if (TOWER_DEFAULTS[t]) nextDisabled[t] = true; else ignored++;
+      }
+    }
+    const nextHotkeys = {};
+    if (data.hotkeys && typeof data.hotkeys === 'object' && !Array.isArray(data.hotkeys)) {
+      for (const type in data.hotkeys) {
+        const k = normalizeBuildKey(data.hotkeys[type]);
+        if (!TOWER_DEFAULTS[type] || !k) { ignored++; continue; }
+        if (k !== BUILD_KEYS[TOWER_ORDER.indexOf(type)]) nextHotkeys[type] = k;
+      }
+    }
     this.overrides = next;
     this.tierOverrides = nextTier;
+    this.disabled = nextDisabled;
+    this.hotkeys = nextHotkeys;
     this.apply();
     this.save();
-    return { applied: applied + tierCount, ignored, towers: touched, tierCount };
+    const disabledCount = Object.keys(nextDisabled).length, hotkeyCount = Object.keys(nextHotkeys).length;
+    return { applied: applied + tierCount, ignored, towers: touched, tierCount, disabledCount, hotkeyCount };
   },
   save() {
-    try { localStorage.setItem(this.KEY, JSON.stringify({ towers: this.overrides, tier: this.tierOverrides })); } catch (e) { /* 无痕模式等 */ }
+    try { localStorage.setItem(this.KEY, JSON.stringify({ towers: this.overrides, tier: this.tierOverrides, disabled: this.disabled, hotkeys: this.hotkeys })); } catch (e) { /* 无痕模式等 */ }
   },
   load() {
     try {
@@ -296,6 +400,18 @@ const TowerTuning = {
           ? { changes: d.towers && typeof d.towers === 'object' ? d.towers : {}, tierChanges: d.tier && typeof d.tier === 'object' ? d.tier : {} }
           : { changes: d };
         if (!this.importData(data)) this.apply();
+        if (d.disabled && typeof d.disabled === 'object' && !Array.isArray(d.disabled)) {
+          this.disabled = {};
+          for (const t in d.disabled) if (TOWER_DEFAULTS[t] && d.disabled[t]) this.disabled[t] = true;
+        }
+        if (d.hotkeys && typeof d.hotkeys === 'object' && !Array.isArray(d.hotkeys)) {
+          this.hotkeys = {};
+          for (const t in d.hotkeys) {
+            const k = normalizeBuildKey(d.hotkeys[t]);
+            if (TOWER_DEFAULTS[t] && k && k !== BUILD_KEYS[TOWER_ORDER.indexOf(t)]) this.hotkeys[t] = k;
+          }
+        }
+        this.save();
         return;
       }
     } catch (e) { /* 忽略损坏的数据 */ }
@@ -346,8 +462,19 @@ const ENEMIES = {
   healer:  { name: '修复者', hp: 95,   speed: 46,  r: 12, bounty: 14,  coreDmg: 5,  armor: 0,  color: '#ff6ef5', heal: 12, healR: 110, healEvery: 1 },
   hunter:  { name: '猎杀者', hp: 75,   speed: 98,  r: 11, bounty: 10,  coreDmg: 5,  armor: 0,  color: '#ff2a2a', chaseR: 260, contact: 14 },
   ravager: { name: '掠夺者', hp: 190,  speed: 48,  r: 14, bounty: 16,  coreDmg: 10, armor: 2,  color: '#ff4d4d', bldDmg: 22, bldRange: 52, contact: 10 },
+  // 攻城爆破兽：进入建筑范围(fuseRange)后启动倒计时(fuseTime秒)；倒计时内累计受击伤害达到 defuseDmgForWave(n) 即可拆除引信，
+  // 若未被攻击拆引信/击杀导致倒计时归零，则自爆对周围建筑(半径 blastR)造成 blastDmg 伤害。
+  // 拆引信阈值随波次增长（第 9 波基础 110，每波 +30）并封顶（defuseCap = 950），避免高波血量膨胀导致无法拆引信或过低阈值被瞬秒无视机制。
+  demolisher: { name: '攻城爆破兽', hp: 130, speed: 46, r: 13, bounty: 20, coreDmg: 12, armor: 2, color: '#ff6a1a', fuseRange: 125, fuseTime: 8, defuseBase: 110, defusePerWave: 30, defuseStartWave: 9, defuseCap: 950, blastR: 92, blastDmg: 85, contact: 8 },
   boss:    { name: '泰坦',   hp: 2600, speed: 24,  r: 26, bounty: 250, coreDmg: 30, armor: 12, color: '#ff2255', stunRes: 0.75, bldDmg: 60, bldRange: 70, summonEvery: 8, summon: 3, contact: 25 },
 };
+
+// 计算攻城爆破兽在第 n 波所需的累计受击拆引信伤害（随波次线性增长，封顶 defuseCap）
+function defuseDmgForWave(n) {
+  const d = ENEMIES.demolisher;
+  const w = Math.max(d.defuseStartWave || 9, Number(n) || 1);
+  return Math.min(d.defuseCap || 950, Math.round((d.defuseBase || 110) + (w - (d.defuseStartWave || 9)) * (d.defusePerWave || 30)));
+}
 
 // DNF 风格多管 Boss 血条配置
 const BOSS_BAR_UNIT = 1500; // 每管血量
@@ -404,7 +531,7 @@ const LEVELS = [
   {
     name: '首次接触', sub: 'SECTOR 01', desc: '东西两侧出现裂隙。熟悉英雄操作，建立第一道防线。',
     energy: 180, coreHP: 100, hpMul: 1.0, waveScale: 0.12, bountyMul: 1.0, prep: 30, interPrep: 15,
-    towers: ['pulse', 'cryo', 'repair', 'wall'],
+    towers: ['pulse', 'cryo', 'mire', 'repair', 'wall'],
     portals: [{ x: 0, y: 9, side: 'left' }, { x: 28, y: 9, side: 'right' }],
     obstacles: [],
     waves: [
@@ -418,7 +545,7 @@ const LEVELS = [
   {
     name: '四面楚歌', sub: 'SECTOR 02', desc: '四个方向同时出现裂隙，浮游刺与自爆虫登场。',
     energy: 240, coreHP: 100, hpMul: 1.15, waveScale: 0.13, bountyMul: 1.05, prep: 30, interPrep: 14,
-    towers: ['pulse', 'tesla', 'missile', 'cryo', 'shield', 'repair', 'wall'],
+    towers: ['pulse', 'tesla', 'missile', 'cryo', 'mire', 'lava', 'shield', 'repair', 'wall'],
     portals: [
       { x: 0, y: 9, side: 'left' }, { x: 28, y: 9, side: 'right' },
       { x: 14, y: 0, side: 'top' }, { x: 14, y: 18, side: 'bottom' },
@@ -438,7 +565,7 @@ const LEVELS = [
   {
     name: '废墟战线', sub: 'SECTOR 03', desc: '利用废墟构造迂回路线。猎杀者会穿越迷宫追击英雄，免疫控制的精英敌人首次登场。',
     energy: 300, coreHP: 120, hpMul: 1.35, waveScale: 0.14, bountyMul: 1.1, prep: 30, interPrep: 14,
-    towers: ['pulse', 'tesla', 'laser', 'missile', 'cryo', 'emp', 'shield', 'repair', 'wall', 'bomb'],
+    towers: ['pulse', 'tesla', 'laser', 'missile', 'cryo', 'mire', 'emp', 'shield', 'repair', 'wall', 'lava', 'bomb'],
     // 自第 from 波起按 chance 概率生成精英，每波至少 min 个；double 为双词条概率
     elite: { from: 7, chance: 0.06, min: 1 },
     portals: [
@@ -466,7 +593,7 @@ const LEVELS = [
   {
     name: '虫潮', sub: 'SECTOR 04', desc: '漫天的浮游刺与猎杀者。引力井可以克制它们的速度，裂解光束专拆精英。',
     energy: 360, coreHP: 120, hpMul: 1.55, waveScale: 0.15, bountyMul: 1.15, prep: 30, interPrep: 13,
-    towers: ['pulse', 'tesla', 'laser', 'missile', 'cryo', 'emp', 'graviton', 'shield', 'repair', 'wall', 'rift'],
+    towers: ['pulse', 'tesla', 'laser', 'missile', 'cryo', 'mire', 'emp', 'graviton', 'shield', 'repair', 'wall', 'lava', 'spore', 'rift'],
     elite: { from: 4, chance: 0.08, min: 1, double: 0.2 },
     portals: [
       { x: 0, y: 5, side: 'left' }, { x: 0, y: 13, side: 'left' },
@@ -492,7 +619,7 @@ const LEVELS = [
   {
     name: '能量风暴', sub: 'SECTOR 05', desc: '掠夺者成群结队，会撕咬沿途的建筑。维修与护盾缺一不可，地雷可布下死亡陷阱。',
     energy: 420, coreHP: 160, hpMul: 1.75, waveScale: 0.16, bountyMul: 1.2, prep: 30, interPrep: 12,
-    towers: ['pulse', 'tesla', 'laser', 'missile', 'cryo', 'emp', 'graviton', 'shield', 'repair', 'wall', 'bomb', 'mine', 'rift'],
+    towers: ['pulse', 'tesla', 'laser', 'missile', 'cryo', 'mire', 'emp', 'graviton', 'shield', 'repair', 'wall', 'bomb', 'mine', 'lava', 'spore', 'rift'],
     elite: { from: 3, chance: 0.08, min: 2, double: 0.3 },
     portals: [
       { x: 0, y: 9, side: 'left' }, { x: 28, y: 9, side: 'right' },
@@ -507,8 +634,8 @@ const LEVELS = [
       [g('crawler', 16, 0.5), g('flyer', 8, 0.6, 'all', 4)],
       [g('ravager', 5, 1.4), g('runner', 16, 0.3, 'all', 3)],
       [g('hunter', 10, 0.8), g('healer', 3, 2), g('bomber', 8, 0.9, 'all', 5)],
-      [g('tank', 6, 1.4), g('flyer', 12, 0.45, 'all', 4), g('crawler', 12, 0.5, 'all', 2)],
-      [g('boss', 1, 0), g('healer', 3, 3), g('runner', 16, 0.3, 'all', 6)],
+      [g('tank', 6, 1.4), g('flyer', 12, 0.45, 'all', 4), g('demolisher', 3, 2.2, 'all', 3), g('crawler', 12, 0.5, 'all', 2)],
+      [g('boss', 1, 0), g('demolisher', 4, 2.0, 'all', 4), g('healer', 3, 3), g('runner', 16, 0.3, 'all', 6)],
       [g('bomber', 16, 0.7), g('hunter', 10, 0.8, 'all', 5), g('tank', 8, 1.2, 'all', 10)],
       [g('flyer', 24, 0.3), g('ravager', 8, 1.1, 'all', 6)],
       [g('tank', 10, 1.2), g('healer', 4, 2), g('crawler', 24, 0.35, 'all', 3)],
@@ -523,7 +650,7 @@ const LEVELS = [
   {
     name: '终焉之门', sub: 'SECTOR 06', desc: '八处裂隙同时开启，泰坦军团倾巢而出。守住最后的堡垒。',
     energy: 480, coreHP: 200, hpMul: 2.1, waveScale: 0.18, bountyMul: 1.25, prep: 35, interPrep: 12,
-    towers: ['pulse', 'tesla', 'laser', 'missile', 'cryo', 'emp', 'graviton', 'shield', 'repair', 'wall', 'bomb', 'mine', 'rift', 'execute'],
+    towers: ['pulse', 'tesla', 'laser', 'missile', 'cryo', 'mire', 'emp', 'graviton', 'shield', 'repair', 'wall', 'bomb', 'mine', 'lava', 'spore', 'rift', 'execute'],
     elite: { from: 2, chance: 0.10, min: 2, double: 0.35 },
     portals: [
       { x: 0, y: 4, side: 'left' }, { x: 0, y: 14, side: 'left' },
@@ -562,10 +689,11 @@ const ENDLESS = {
   endless: true,
   name: '无尽回廊', sub: 'ENDLESS', desc: '波次永无止境，敌人愈发凶猛但强化存在上限，每 10 波泰坦降临。看你能在八面来敌中坚持多久。',
   energy: 300, coreHP: 150,
-  // 第 n 波敌人血量 = S 型曲线：前 20 波约每波 ×growth，随后平滑趋近上限 hpCap（不再无限指数增长）
-  hpMul: 1.2, growth: 1.09, hpCap: 16,
+  // 第 n 波敌人血量 = S 型曲线：前期保持每波约 ×growth 的热身增速，随后平滑趋近上限 hpCap（不再无限指数增长）
+  hpMul: 1.2, growth: 1.09, hpCap: 64,
   // 移速 / 攻击强化 = 波次项（快速起效并趋近 speedCap / atkCap）+ 时间项（每分钟累加 perMin，封顶 *TimeCap）
-  speedCap: 0.45, atkCap: 0.6, rampTau: 25,
+  // 移速使用独立的 speedRampTau（= 25 × 3），使提高 speedCap 3 倍后初始增速斜率与原曲线一致；攻击仍用 rampTau
+  speedCap: 1.35, atkCap: 0.6, rampTau: 25, speedRampTau: 75,
   speedTimeCap: 0.12, speedPerMin: 0.006,
   atkTimeCap: 0.3, atkPerMin: 0.015,
   repairHp: 10,                     // 每次修复核心恢复的完整度
@@ -594,7 +722,7 @@ const STRESS_TEST = {
   desc: '性能基准：开局自动布置 120 座 5 级建筑，敌人持续补充至 150 个（含精英与泰坦，强化约等于无尽第 51 波）。核心拥有 50 万完整度，攻击、护盾、扣血照常结算；不写入存档。',
   energy: 999999, coreHP: 500000, buildingHP: 500000,
   hpMul: endlessHpMul(51),
-  speedMul: 1 + endlessRamp(51, 30, ENDLESS.speedCap, ENDLESS.rampTau, ENDLESS.speedTimeCap, ENDLESS.speedPerMin),
+  speedMul: 1 + endlessRamp(51, 30, ENDLESS.speedCap, ENDLESS.speedRampTau, ENDLESS.speedTimeCap, ENDLESS.speedPerMin),
   atkMul: 1 + endlessRamp(51, 30, ENDLESS.atkCap, ENDLESS.rampTau, ENDLESS.atkTimeCap, ENDLESS.atkPerMin),
   bountyMul: 1, prep: 0, interPrep: 0,
   towers: TOWER_ORDER.slice(),
@@ -608,7 +736,7 @@ const STRESS_TEST = {
   waves: [],
   towerPlan: { pulse: 14, tesla: 10, laser: 12, missile: 10, cryo: 10, emp: 8, graviton: 8, shield: 8, repair: 8, rift: 8, execute: 6, wall: 18 },
   enemyTarget: 150,
-  enemyWeights: { crawler: 22, runner: 14, tank: 12, flyer: 12, bomber: 8, healer: 7, hunter: 10, ravager: 8, boss: 3 },
+  enemyWeights: { crawler: 20, runner: 13, tank: 12, flyer: 11, bomber: 8, healer: 6, hunter: 10, ravager: 8, demolisher: 6, boss: 3 },
   eliteChance: 0.15,
 };
 
@@ -617,14 +745,15 @@ const ENDLESS_THEMES = [
   { name: '虫群汹涌', from: 1, types: [['crawler', 3], ['runner', 2]] },
   { name: '立体空袭', from: 4, types: [['flyer', 3], ['bomber', 2]] },
   { name: '重甲推进', from: 6, types: [['tank', 3], ['healer', 1], ['ravager', 2]] },
-  { name: '猎杀小队', from: 12, types: [['hunter', 3], ['runner', 2], ['bomber', 1]] },
+  { name: '爆破突袭', from: 9, types: [['demolisher', 3], ['crawler', 2], ['bomber', 1]] },
+  { name: '猎杀小队', from: 12, types: [['hunter', 3], ['runner', 2], ['bomber', 1], ['demolisher', 1]] },
 ];
 const ENDLESS_BOUNTY_FROM = 10; // 从第 10 波起赏金开始缓慢上调（上限 2 倍）
-const ENDLESS_COST = { crawler: 1, runner: 1.1, flyer: 1.3, bomber: 1.6, healer: 3, hunter: 2.2, tank: 4, ravager: 4.5 };
-const ENDLESS_UNLOCK = { crawler: 1, runner: 2, flyer: 4, tank: 6, bomber: 8, healer: 10, hunter: 12, ravager: 15 };
+const ENDLESS_COST = { crawler: 1, runner: 1.1, flyer: 1.3, bomber: 1.6, healer: 3, hunter: 2.2, tank: 4, ravager: 4.5, demolisher: 3.2 };
+const ENDLESS_UNLOCK = { crawler: 1, runner: 2, flyer: 4, tank: 6, bomber: 8, demolisher: 9, healer: 10, hunter: 12, ravager: 15 };
 // 未解锁时的替补类型
-const ENDLESS_FALLBACK = { crawler: 'crawler', runner: 'crawler', flyer: 'runner', bomber: 'flyer', healer: 'crawler', hunter: 'runner', tank: 'crawler', ravager: 'tank' };
-const ENDLESS_GAP = { crawler: 0.5, runner: 0.35, flyer: 0.5, bomber: 0.7, healer: 1.6, hunter: 0.8, tank: 1.5, ravager: 1.6 };
+const ENDLESS_FALLBACK = { crawler: 'crawler', runner: 'crawler', flyer: 'runner', bomber: 'flyer', healer: 'crawler', hunter: 'runner', tank: 'crawler', ravager: 'tank', demolisher: 'bomber' };
+const ENDLESS_GAP = { crawler: 0.5, runner: 0.35, flyer: 0.5, bomber: 0.7, healer: 1.6, hunter: 0.8, tank: 1.5, ravager: 1.6, demolisher: 1.4 };
 
 // 第 n 波（从 1 开始）的敌人血量倍率：早期保持温和的指数热身，随后平滑封顶于 hpCap
 function endlessHpMul(n) {
@@ -649,7 +778,7 @@ function endlessWave(n) {
     // Boss 波：泰坦 + 护卫队
     const bosses = Math.max(1, Math.ceil(n / 15));
     groups.push(g('boss', bosses, 14, 'all', 3));
-    const escorts = [['tank', 3], ['healer', 1], ['runner', 2], ['crawler', 2]].filter(([t]) => n >= ENDLESS_UNLOCK[t]);
+    const escorts = [['tank', 3], ['healer', 1], ['runner', 2], ['crawler', 2], ['demolisher', n >= 20 ? 2 : 0]].filter(([t, w]) => w > 0 && n >= ENDLESS_UNLOCK[t]);
     const total = escorts.reduce((sum, [, w]) => sum + w, 0);
     const share = (budget * 0.6) / total;
     escorts.forEach(([t, w], i) => {
@@ -677,4 +806,3 @@ function endlessWave(n) {
   });
   return { name: theme.name, groups };
 }
-

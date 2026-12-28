@@ -4,7 +4,7 @@
 const UI = {
   game: null, el: {}, panelSig: '', screen: null, subReturn: 'menu', _resetArmed: false, _dropArmed: false,
   // 建筑属性设置页状态
-  _tuningSel: 'rift', _tnIo: false, _tnResetArmed: false, _tnImportText: '', _tnImportMsg: null,
+  _tuningSel: 'rift', _tnIo: false, _tnResetArmed: false, _tnImportText: '', _tnImportMsg: null, _hkRecording: null,
 
   init(game) {
     this.game = game;
@@ -35,7 +35,7 @@ const UI = {
 
     this.el.btnNext.addEventListener('click', () => game.callNextWave());
     this.el['btn-repair'].addEventListener('click', () => game.repairCore());
-    this.el['btn-speed'].addEventListener('click', () => game.toggleSpeed());
+    this.el['btn-speed'].addEventListener('click', () => { game.toggleSpeed(); game._scriptSpeed = game.speed; });
     this.el['btn-pause'].addEventListener('click', () => game.togglePause());
     this.el['btn-menu'].addEventListener('click', () => game.toMenu());
     this.el['btn-sound'].addEventListener('click', () => { SFX.setAll(!(SFX.soundOn || SFX.musicOn)); this.updateButtons(game); });
@@ -89,14 +89,16 @@ const UI = {
   buildSlots(game) {
     const wrap = this.el.slots;
     wrap.innerHTML = '';
-    game.level.towers.forEach((type, i) => {
+    const list = game.level.towers.filter(t => TowerTuning.isEnabled(t));
+    const hotkeys = computeBuildKeys(list, TowerTuning.hotkeys, game.level.towers);
+    list.forEach((type) => {
       const d = TOWERS[type];
-      const key = i < 9 ? String(i + 1) : BUILD_KEYS[i].toUpperCase();
+      const key = (hotkeys[type] || '').toUpperCase();
       const s = document.createElement('div');
       s.className = 'slot';
       s.dataset.type = type;
-      const tag = d.once ? '<span class="tag">一次性</span>' : d.manual ? '<span class="tag tag-manual">手动</span>' : '';
-      s.title = `${d.name}（${CAT_NAMES[d.cat]}${d.once ? ' · 一次性' : ''}${d.manual ? ' · 手动' : ''}）：${towerDesc(type)}`;
+      const tag = d.once ? '<span class="tag">一次性</span>' : d.field ? '<span class="tag tag-field">地面</span>' : d.manual ? '<span class="tag tag-manual">手动</span>' : '';
+      s.title = `${d.name}（${CAT_NAMES[d.cat]} · 快捷键 ${key}${d.once ? ' · 一次性' : ''}${d.field ? ' · 地面' : ''}${d.manual ? ' · 手动' : ''}）：${towerDesc(type)}`;
       s.innerHTML = `<span class="cat-stripe" style="background:${CAT_COLORS[d.cat]}"></span><span class="hotkey">${key}</span>${tag}<canvas width="40" height="40"></canvas><span class="name">${d.name}</span><span class="cost">${d.cost}</span>`;
       game.renderer.drawIcon(s.querySelector('canvas'), type);
       s.addEventListener('click', () => game.setBuildType(game.buildType === type ? null : type));
@@ -109,7 +111,10 @@ const UI = {
   },
 
   updateButtons(game) {
-    this.el['btn-speed'].textContent = game.speed === 1 ? '速度 ×1' : '速度 ×2';
+    const btn = this.el['btn-speed'];
+    btn.textContent = `速度 ×${game.speed}`;
+    btn.title = `当前 ${game.speed} 倍速 · 点击或按 F 切换 ×1 / ×2 / ×5 / ×10`;
+    btn.classList.toggle('active', game.speed > 1);
     this.el['btn-pause'].textContent = game.state === 'paused' ? '继续' : '暂停';
     this.el['btn-sound'].textContent = '声音';
     this.el['btn-sound'].classList.toggle('off', !SFX.soundOn && !SFX.musicOn);
@@ -243,9 +248,13 @@ const UI = {
       case 'execute': rows.push(['普通敌人', '落点内直接秒杀'], ['精英 / 泰坦', `${fmtTuning(s.exec.elite, 'pct')} / ${fmtTuning(s.exec.boss, 'pct')} 最大生命`], ['落点半径', Math.round(s.blast)], ['冷却', t.cooldown > 0 ? `充能中 ${f1(t.cooldown)}s / 共 ${f1(s.cd)}s` : `就绪 · 每 ${f1(s.cd)}s 一次`], ['操作', '左键点击射程内位置'], ['特性', '真实伤害 · 打空不消耗冷却']); break;
       case 'bomb': rows.push(['引爆倒计时', `${f1(Math.max(0, t.fuse))}s`], ['伤害', `${Math.round(s.dmg)}（真实伤害）`], ['命中', '地面与飞行'], capRow); break;
       case 'mine': rows.push([t.armed ? '状态' : '布设倒计时', t.armed ? '已武装' : `${f1(Math.max(0, t.arm))}s`], ['伤害', `${Math.round(s.dmg)}（真实伤害）`], ['触发', '地面敌人踩中'], capRow); break;
+      case 'lava': rows.push(['踩踏伤害', `${f1(s.dmg)}/s`], ['灼烧', `${f1(s.burnDps)}/s × ${f1(s.burnDur)}s`], ['减速', `${Math.round(s.slow * 100)}%`], ['影响半径', Math.round(s.range)]); break;
+      case 'mire': rows.push(['减速', `${Math.round(s.slow * 100)}%`], ['腐蚀伤害', `${f1(s.corrodeDmg)}/s`], ['护甲削减', Math.round(s.armorShred)], ['影响半径', Math.round(s.range)]); break;
+      case 'spore': rows.push(['中毒伤害', `${f1(s.poisonDps)}/s`], ['中毒持续', `${f1(s.poisonDur)}s`], ['缠绕减速', `${Math.round(s.slow * 100)}%`], ['影响半径', Math.round(s.range)]); break;
       default: break;
     }
-    if (s.range) rows.push([t.def.trap ? '爆炸半径' : '范围', Math.round(s.range)]);
+    if (s.range && !t.def.field) rows.push([t.def.trap ? '爆炸半径' : '范围', Math.round(s.range)]);
+    if (t.def.field) rows.push(['地形特性', '不挡路 · 怪物可踩过 · 不被攻击']);
     rows.push(['耐久', `${Math.ceil(t.hp)} / ${t.maxHp}`]);
     if (t.def.once) rows.push(['使用次数', '一次性 · 引爆后消失']);
     p.innerHTML = `
@@ -421,6 +430,7 @@ const UI = {
     this._resetArmed = false;
     this._dropArmed = false;
     this._tnResetArmed = false;
+    this._hkRecording = null;
     const o = this.el.overlay;
     o.classList.remove('hidden');
     if (name === 'menu') o.innerHTML = this.menuHtml(game);
@@ -452,11 +462,14 @@ const UI = {
 
   // ---------- 建筑属性设置 ----------
   tuningHtml(game) {
-    const isTier = this._tuningSel === 'tier';
-    const sel = isTier || TOWER_DEFAULTS[this._tuningSel] ? this._tuningSel : TOWER_ORDER[0];
+    const isTier = this._tuningSel === 'tier', isHotkeys = this._tuningSel === 'hotkeys';
+    const sel = isTier || isHotkeys || TOWER_DEFAULTS[this._tuningSel] ? this._tuningSel : TOWER_ORDER[0];
     const changed = TowerTuning.changedCount(), tierN = Object.keys(TowerTuning.tierOverrides).length;
+    const hkChanged = Object.keys(TowerTuning.disabled).length + Object.keys(TowerTuning.hotkeys).length;
     const nav = `
       <div class="tn-cat" style="color:var(--amber)">全局</div>
+      <div class="tn-item ${isHotkeys ? 'active' : ''} ${hkChanged ? 'changed' : ''}" data-act="tuningSelect" data-arg="hotkeys">
+        <span class="tn-tier-ico">⌨</span><span>启用与快捷键</span>${hkChanged ? `<b>${hkChanged}</b>` : ''}</div>
       <div class="tn-item ${isTier ? 'active' : ''} ${tierN ? 'changed' : ''}" data-act="tuningSelect" data-arg="tier">
         <span class="tn-tier-ico">×</span><span>升级倍率</span>${tierN ? `<b>${tierN}</b>` : ''}</div>` +
       ['attack', 'control', 'defense'].map(cat => `
@@ -481,7 +494,7 @@ const UI = {
       ${this._tnIo ? this.tuningIoHtml() : ''}
       <div class="tn-body">
         <nav class="tn-nav">${nav}</nav>
-        ${isTier ? this.tuningTierHtml() : this.tuningTowerHtml(sel)}
+        ${isHotkeys ? this.tuningHotkeysHtml(game) : isTier ? this.tuningTierHtml() : this.tuningTowerHtml(sel)}
       </div>
       <div class="screen-actions"><button class="btn btn-primary" data-act="tuningBack">返回</button></div>
     </div>`;
@@ -542,12 +555,46 @@ const UI = {
     </section>`;
   },
 
+  // ---------- 启用与快捷键 ----------
+  tuningHotkeysHtml(game) {
+    const enabledN = TowerTuning.enabledCount(), total = TOWER_ORDER.length;
+    const eff = TowerTuning.effectiveHotkeys();
+    const rows = TOWER_ORDER.map(type => {
+      const d = TOWERS[type], en = TowerTuning.isEnabled(type), inLevel = game && game.level ? game.level.towers.includes(type) : true;
+      const defKey = BUILD_KEYS[TOWER_ORDER.indexOf(type)] || '';
+      const custom = TowerTuning.hotkeys[type];
+      const label = this._hkRecording === type ? '请按键…' : ((eff[type] || '').toUpperCase() || '—');
+      return `<div class="tn-hk-row ${en ? '' : 'off'}" data-hk-row="${type}">
+        <button type="button" class="tn-switch ${en ? 'on' : ''}" data-act="tuningToggleEnable" data-arg="${type}" role="switch" aria-checked="${en}" title="${en ? '点击禁用此建筑' : '点击启用此建筑'}"><i></i><span>${en ? '启用' : '禁用'}</span></button>
+        <canvas width="40" height="40" data-icon="${type}"></canvas>
+        <div class="tn-hk-info"><b>${d.name}</b><span>${CAT_NAMES[d.cat]} · 造价 ${d.cost}${inLevel ? '' : ' · 本关未提供'}${d.manual ? ' · 手动武器' : ''}</span></div>
+        <div class="tn-hk-key-wrap">
+          <button type="button" class="tn-keybtn ${this._hkRecording === type ? 'recording' : ''} ${custom ? 'custom' : ''}" data-act="tuningRecordKey" data-arg="${type}" title="点击后按下新的快捷键（Esc 取消，Backspace 恢复默认）">${label}</button>
+          <button type="button" class="tn-reset" data-act="tuningResetKey" data-arg="${type}" ${custom ? '' : 'disabled'} title="恢复默认快捷键（${defKey.toUpperCase()}）">↺</button>
+        </div>
+      </div>`;
+    }).join('');
+    return `<section class="tn-form">
+      <div class="tn-form-head">
+        <span class="tn-tier-ico">⌨</span>
+        <div class="tn-form-title"><span class="tp-cat" style="color:var(--amber)">全局</span><b>启用与快捷键</b></div>
+        <button type="button" class="btn" data-act="tuningAllEnable" data-arg="1" ${enabledN === total ? 'disabled' : ''}>全部启用</button>
+        <button type="button" class="btn" data-act="tuningAllEnable" data-arg="0" ${enabledN === 0 ? 'disabled' : ''}>全部禁用</button>
+        <button type="button" class="btn" data-act="tuningResetHotkeys" ${Object.keys(TowerTuning.hotkeys).length ? '' : 'disabled'}>恢复默认键位</button>
+      </div>
+      <div class="tn-desc" style="margin-bottom:6px">禁用后该建筑不会出现在建造栏中，对应快捷键也不再响应（场上已建好的建筑不受影响），设置立即生效并保存在本地。当前启用 <b style="color:var(--cyan)">${enabledN} / ${total}</b> 种。</div>
+      <div class="tn-desc" id="tn-hk-msg" style="margin-top:0;min-height:18px;color:var(--cyan)">点击右侧按键按钮后，直接按下 <b>0-9</b> 或 <b>A-Z</b> 设置快捷键；WASD / Q / E / R / F / P / H / N / U / X 已被其它操作占用不可绑定，同键会自动顶替原占用者。未自定义的按键会在默认序列（1-0、Z C V B）中自动避让。</div>
+      <div class="tn-hk-grid">${rows}</div>
+      <p class="tn-note">提示：禁用只影响“建造权限”，已放置在地图上的建筑照常攻击、升级或出售；导入 / 导出 JSON 也会一并携带启用状态与快捷键配置。</p>
+    </section>`;
+  },
+
   tuningIoHtml() {
     const json = this.esc(JSON.stringify(TowerTuning.exportData(), null, 2));
     const msg = this._tnImportMsg;
     return `<div class="tn-io">
       <div class="tn-io-box">
-        <div class="tn-io-head"><b>导出</b><span>含全部建筑完整数值（towers）、全局升级倍率（tier）与相对默认值的改动（changes / tierChanges）</span></div>
+        <div class="tn-io-head"><b>导出</b><span>含全部建筑完整数值（towers）、全局升级倍率（tier）、启用状态（disabled）与快捷键（hotkeys）以及相对默认值的改动</span></div>
         <div class="tn-io-actions">
           <button type="button" class="btn" data-act="tuningExport">复制到剪贴板</button>
           <button type="button" class="btn" data-act="tuningDownload">下载 .json 文件</button>
@@ -590,6 +637,33 @@ const UI = {
         this.refreshTuningMeta(o, type);
       });
       o.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.closest('[data-tn-input],[data-tn-tier]')) e.target.blur(); });
+    }
+    if (!this._hkBound) {
+      this._hkBound = true;
+      window.addEventListener('keydown', e => {
+        if (!this._hkRecording || this.screen !== 'tuning') return;
+        e.preventDefault();
+        e.stopPropagation();
+        if (e.repeat) return;
+        const type = this._hkRecording;
+        if (e.key === 'Escape') {
+          this._hkRecording = null;
+          this.showScreen('tuning', game);
+          this.setHkMsg('已取消按键录入');
+          return;
+        }
+        if (e.key === 'Backspace' || e.key === 'Delete') {
+          this.finishRecordHotkey(type, null, game);
+          return;
+        }
+        if (e.ctrlKey || e.metaKey || e.altKey) { this.setHkMsg('请直接按单个字母或数字键，不要按住 Ctrl / Alt / Shift 以外的组合键', true); return; }
+        const k = e.key.toLowerCase();
+        if (!normalizeBuildKey(k)) {
+          this.setHkMsg(`「${e.key.length === 1 ? e.key.toUpperCase() : e.key}」不可用：请按单个数字或字母（WASD、Q、E、R、F、P、H、N、U、X 为游戏操作键）`, true);
+          return;
+        }
+        this.finishRecordHotkey(type, k, game);
+      }, true);
     }
     const file = o.querySelector('#tn-file');
     if (file) {
@@ -655,6 +729,30 @@ const UI = {
     else if (b) b.remove();
   },
 
+  setHkMsg(text, bad) {
+    const el = this.el.overlay && this.el.overlay.querySelector('#tn-hk-msg');
+    if (el) { el.textContent = text; el.style.color = bad ? 'var(--red)' : 'var(--lime)'; }
+  },
+
+  finishRecordHotkey(type, key, game) {
+    this._hkRecording = null;
+    let msg = '', bad = false;
+    if (!key) {
+      TowerTuning.setHotkey(type, null);
+      msg = `${TOWERS[type].name} 已恢复默认快捷键`;
+    } else {
+      // 若其它建筑已自定义占用此键，清除对方的自定义占用，避免争抢
+      const othersCustom = Object.keys(TowerTuning.hotkeys).find(other => other !== type && TowerTuning.hotkeys[other] === key);
+      if (othersCustom) delete TowerTuning.hotkeys[othersCustom];
+      TowerTuning.setHotkey(type, key);
+      const eff = TowerTuning.effectiveHotkeys();
+      msg = `${TOWERS[type].name} 快捷键已设为「${key.toUpperCase()}」${othersCustom ? `（已替换 ${TOWERS[othersCustom].name} 的自定义键）` : ''}`;
+    }
+    game.onTuningChanged();
+    this.showScreen('tuning', game);
+    this.setHkMsg(msg, bad);
+  },
+
   applyTuningImport(o, game) {
     const ta = o.querySelector('#tn-import'), st = o.querySelector('#tn-import-status');
     if (!ta || !st) return;
@@ -676,6 +774,8 @@ const UI = {
     const names = r.towers.map(t => TOWERS[t].name).join('、');
     if (names) parts.push(names);
     if (r.tierCount) parts.push(`全局升级倍率 ${r.tierCount} 项`);
+    if (r.disabledCount) parts.push(`禁用建筑 ${r.disabledCount} 种`);
+    if (r.hotkeyCount) parts.push(`自定义快捷键 ${r.hotkeyCount} 个`);
     this._tnImportMsg = { text: `已导入 ${r.applied} 项修改：${parts.join('、') || '无（与默认值一致）'}${r.ignored ? ` · 忽略 ${r.ignored} 个无效项` : ''}`, bad: false };
     this.showScreen('tuning', game);
   },
@@ -767,6 +867,37 @@ const UI = {
       case 'tuningBack': this.showScreen(this.subReturn, game); break;
       case 'tuningSelect': this._tuningSel = arg; this.showScreen('tuning', game); break;
       case 'tuningIo': this._tnIo = !this._tnIo; this.showScreen('tuning', game); break;
+      case 'tuningToggleEnable':
+        TowerTuning.toggleEnabled(arg);
+        if (game.buildType === arg && !TowerTuning.isEnabled(arg)) game.setBuildType(null);
+        game.onTuningChanged();
+        this.showScreen('tuning', game);
+        this.setHkMsg(`${TOWERS[arg].name} 已${TowerTuning.isEnabled(arg) ? '启用' : '禁用（场上已建建筑不受影响）'}`);
+        break;
+      case 'tuningAllEnable':
+        TowerTuning.setAllEnabled(arg === '1');
+        if (game.buildType && !TowerTuning.isEnabled(game.buildType)) game.setBuildType(null);
+        game.onTuningChanged();
+        this.showScreen('tuning', game);
+        this.setHkMsg(arg === '1' ? '已启用全部建筑' : '已禁用全部建筑（快捷键将不再触发建造）');
+        break;
+      case 'tuningRecordKey':
+        this._hkRecording = this._hkRecording === arg ? null : arg;
+        this.showScreen('tuning', game);
+        this.setHkMsg(this._hkRecording ? `正在设置「${TOWERS[arg].name}」的快捷键：请按下新按键（Esc 取消，Backspace 恢复默认）` : '已退出按键录入', false);
+        break;
+      case 'tuningResetKey':
+        TowerTuning.setHotkey(arg, null);
+        game.onTuningChanged();
+        this.showScreen('tuning', game);
+        this.setHkMsg(`${TOWERS[arg].name} 已恢复默认快捷键`);
+        break;
+      case 'tuningResetHotkeys':
+        TowerTuning.resetHotkeys();
+        game.onTuningChanged();
+        this.showScreen('tuning', game);
+        this.setHkMsg('已全部恢复默认建造键位');
+        break;
       case 'tuningResetTower': TowerTuning.resetTower(arg); game.onTuningChanged(); this.showScreen('tuning', game); break;
       case 'tuningResetTier': TowerTuning.resetTier(); game.onTuningChanged(); this.showScreen('tuning', game); break;
       case 'tuningResetTierField': TowerTuning.resetTierField(arg); game.onTuningChanged(); this.showScreen('tuning', game); break;
@@ -910,17 +1041,18 @@ const UI = {
           <li>脱战 3 秒后缓慢回血；阵亡后 6 秒在核心处重构</li>
         </ul></section>
         <section><h3>建造</h3><ul>
-          <li>点击底栏建筑或按数字键 <b>1-0</b> 选择（第 11 个起为 <b>Z C V B</b>），再点击空地放置（按住 <b>Shift</b> 可连续放置）</li>
+          <li>点击底栏建筑或按快捷键（默认数字键 <b>1-0</b>，之后 <b>Z C V B</b>）选择，再点击空地放置（按住 <b>Shift</b> 可连续放置）</li>
           <li><b>右键 / Esc</b> 取消；不能把怪物通往核心的路线全部堵死</li>
           <li>点击已建建筑查看详情：<b>U</b> 升级（战役最高 3 级，无尽模式最高 5 级），<b>X</b> 出售（返还 70%）</li>
           <li><b>H</b> 升级英雄：提升伤害、射速、生命与移速</li>
-          <li>主菜单与暂停页的<b>建筑属性</b>可调整所有建筑的数值，并支持导入 / 导出 JSON，方便调参与分享测试配置</li>
+          <li>主菜单与暂停页的<b>建筑属性 → 启用与快捷键</b>可启用 / 禁用建筑、自定义建造快捷键，数值调参与快捷键均支持导入 / 导出 JSON</li>
         </ul></section>
         <section><h3>特殊建筑</h3><ul>
           <li><b>裂解光束</b>：按最大生命百分比造成真实伤害（普通 ${tv(TOWERS.rift, 'pct.normal|pct')} / 精英 ${tv(TOWERS.rift, 'pct.elite|pct')} / 泰坦 ${tv(TOWERS.rift, 'pct.boss|pct')}），无视护甲，专拆高血量目标</li>
           <li><b>处决者</b>：手动武器——点击选中处决者，再<b>左键点击射程内的位置</b>实施打击，落点范围内的普通敌人直接秒杀，精英与泰坦承受 ${tv(TOWERS.execute, 'exec.elite|pct')} / ${tv(TOWERS.execute, 'exec.boss|pct')} 最大生命伤害；冷却 ${tv(TOWERS.execute, 'cd|int')} 秒（升级缩短），部署后需先充能，打空不消耗冷却</li>
           <li><b>聚变炸弹</b>：部署 ${tv(TOWERS.bomb, 'fuse|num')} 秒后引爆，范围 ${tv(TOWERS.bomb, 'dmg|int')} 真实伤害（含飞行），可直接丢进敌群；精英 / 泰坦最多承受 ${tv(TOWERS.bomb, 'eliteCap|pct')} / ${tv(TOWERS.bomb, 'bossCap|pct')} 最大生命</li>
           <li><b>脉冲地雷</b>：埋设 ${tv(TOWERS.mine, 'arm|int')} 秒后武装，地面敌人踩中即爆（${tv(TOWERS.mine, 'dmg|int')} 伤害），飞行敌人无法触发；炸弹与地雷均为一次性，不占格、不挡路</li>
+          <li><b>元素地表（熔岩池 / 腐蚀沼泽 / 剧毒孢子丛）</b>：铺设在地面上，<b>不占格、不挡路、不会被怪物攻击</b>，怪物直接踩在上面持续受创：熔岩灼烧（离开后仍燃烧，且对中毒目标伤害 +30%）、腐蚀沼泽减速削甲（方便重炮集火重甲）、剧毒孢子丛无视护甲持续中毒，离开范围后毒素仍会继续发作</li>
         </ul></section>
         <section><h3>精英敌人</h3><ul>
           <li>带金色光环的强化敌人：生命约 2.6 ~ 3.8 倍、赏金 4 倍，头顶徽记标示其免疫的控制</li>
@@ -930,11 +1062,11 @@ const UI = {
         <section><h3>波次与存档</h3><ul>
           <li>准备时间结束自动开始下一波；按 <b>N / 回车</b> 可提前召唤并获剩余时间 ×2 能量奖励</li>
           <li><b>自动存档</b>：默认每 <b>10 秒</b> 保存当局完整状态（可在菜单或暂停页调整间隔），返回菜单、刷新或关闭页面也会自动保存，主菜单点击「继续战斗」即可恢复</li>
-          <li><b>P</b> 暂停，<b>F</b> 切换 ×1 / ×2 速度</li>
+          <li><b>P</b> 暂停，<b>F</b> 或点击顶栏「速度」按钮切换 ×1 / ×2 / ×5 / ×10 倍速</li>
         </ul></section>
         <section><h3>无尽模式</h3><ul>
-          <li>波次无限，敌人血量按 S 型曲线增长并<b>封顶约 16 倍</b>，后期不再无限膨胀</li>
-          <li>移速与攻击随<b>波次</b>和<b>当局时间</b>提升，但同样封顶（移速最高约 +57%、攻击最高约 +90%）；顶栏「威胁」实时显示当前倍率</li>
+          <li>波次无限，敌人血量按 S 型曲线增长并<b>封顶约 64 倍</b>，后期不再无限膨胀</li>
+          <li>移速与攻击随<b>波次</b>和<b>当局时间</b>提升，但同样封顶（移速最高约 +147%、攻击最高约 +90%）；顶栏「威胁」实时显示当前倍率</li>
           <li>自第 8 波起出现精英，概率与保底数量随波数提升并封顶；每 <b>10</b> 波泰坦降临且数量越来越多</li>
           <li>每波有不同主题（虫群 / 空袭 / 重甲 / 猎杀），悬停“提前来袭”按钮可预览下一波构成与精英词条</li>
           <li>建筑可升到 <b>5 级</b>、英雄可升到 <b>10 级</b>；按 <b>R</b> 可消耗能量修复核心</li>
@@ -943,6 +1075,7 @@ const UI = {
         <section><h3>战术提示</h3><ul>
           <li><b>浮游刺</b> 无视地形直线飞向核心；<b>猎杀者</b> 与 <b>自爆虫</b> 会穿越迷宫追击英雄</li>
           <li><b>掠夺者</b> 与 <b>泰坦</b> 会摧毁沿途建筑，用维修站与护盾保护防线</li>
+          <li><b>攻城爆破兽</b>（橙红多刺）进入建筑周围范围后开始倒计时（头顶橙条）：倒计时内<b>持续受到火力攻击</b>（累计受击伤害达到拆引信阈值，或将其击杀）即可拆除/解除引信（绿灯亮起后不再自爆）。拆引信所需伤害随波次提升（第9波110点，每波+30点，最高封顶950点，头顶下方绿色细条显示拆引信进度）；若倒计时归零仍未拆除，会自爆重创周围建筑（护盾可挡、EMP眩晕可暂停倒计时）</li>
           <li>冷凝力场、引力井、电磁脉冲对 Boss 效果显著；聚能激光无视重甲兽的护甲</li>
           <li>成群小怪交给炸弹、地雷与范围塔，精英和泰坦交给裂解光束与处决者</li>
         </ul></section>

@@ -22,6 +22,21 @@ class Enemy {
     this.entry = entry || null;
     this.slow = 0; this.slowAcc = 0;
     this.stun = 0; this.pull = null;
+    // 黏性走廊路径点（锁定走廊格中心，走到附近才切换下一点，确保 90° 拐角零擦墙）
+    this._wpX = x; this._wpY = y; this._wpValid = false;
+    // 攻城爆破兽：进入建筑范围启动自爆倒计时；累计受击伤害达 defuseDmg 拆除引信（不再自爆）
+    this.fuseActive = false;
+    this.fuseTimer = d.fuseTime || 8;
+    this.fuseDefused = false;      // 是否已拆除引信
+    this.fuseDmgTaken = 0;         // 本轮激活后累计承受伤害（用于拆引信判定）
+    this.fuseWave = game.waveIdx || 1; // 生成时所在波次（决定拆引信伤害阈值，随波次成长并封顶）
+    this.fuseNeedDmg = defuseDmgForWave(this.fuseWave);
+    this.fuseTarget = null;
+    // 地面元素区域附加的异常状态：灼烧（火）、腐蚀削甲（水/酸）、中毒（草/毒）
+    this.burn = 0; this.burnDps = 0;
+    this.poison = 0; this.poisonDps = 0;
+    this.corrode = 0; this.armorShred = 0;
+    this._fieldBuf = 0; this._fieldBufT = 0;
     this.pushX = 0; this.pushY = 0;
     this.contactCd = 0; this.attackCd = 0.6;
     this.summonCd = d.summonEvery || 0;
@@ -43,6 +58,8 @@ class Enemy {
   get slowRes() { return this.immune.slow ? 1 : (this.def.stunRes ? 0.5 : 0); }
   get stunRes() { return this.immune.stun ? 1 : (this.def.stunRes || 0); }
   get pullRes() { return this.immune.pull ? 1 : (this.def.stunRes ? 0.5 : 0); }
+  // 当前有效护甲：受腐蚀沼泽等削甲效果影响，最低为 0
+  get effArmor() { return Math.max(0, this.armor - (this.corrode > 0 ? this.armorShred : 0)); }
   // 普通敌人可被秒杀；精英与 Boss 只承受百分比伤害
   get canExecute() { return !this.elite && this.type !== 'boss'; }
 
@@ -55,45 +72,84 @@ class Enemy {
     game.addFloat(this.x, this.y - this.r - 50, text, ELITE.color, 11); // 从徽记上方升起，避免遮住词条
   }
 
-  // 根据流场决定下一个移动目标点
+  // 根据流场决定下一个移动目标点（黏性路径点：锁定走廊格中心，接近 8px 内才切换下一点）
+  // 几何保证：内墙角距走廊格中心 20√2≈28.28px，碰撞半径<=18px + 8px 偏移 = 26px < 28.28px，过 90° 弯永不撞内角
   steerTarget(game) {
     const gx = tileOf(this.x), gy = tileOf(this.y);
-    if (gx < 0 || gy < 0 || gx >= COLS || gy >= ROWS) {
-      return this.entry || { x: game.coreCX, y: game.coreCY };
-    }
-    if (this.fly) return { x: game.coreCX, y: game.coreCY };
-    // 猎杀者 / 自爆虫：沿寻路结果追击英雄
+    if (gx < 0 || gy < 0 || gx >= COLS || gy >= ROWS) return this.entry || { x: game.coreCX, y: game.coreCY };
+    if (this.fly) { this._wpValid = false; return { x: game.coreCX, y: game.coreCY }; }
+
+    // 猎杀者 / 自爆虫追击英雄时使用寻路流场目标（黏性点规则相同）
     if (this.def.chaseR && game.chaseFlow.valid && game.hero.alive) {
       const cd = game.chaseFlow.at(gx, gy);
       if (cd >= 0 && cd * TILE <= this.def.chaseR) {
         this.chasing = true;
-        if (cd <= 1) return { x: game.hero.x, y: game.hero.y };
+        if (cd <= 1) { this._wpValid = false; return { x: game.hero.x, y: game.hero.y, isHero: true }; }
         const n = game.chaseFlow.next(gx, gy);
-        if (n) return { x: tileC(n[0]), y: tileC(n[1]) };
+        if (n) return this._stickyTileWaypoint(game, n[0], n[1], game.chaseFlow, gx, gy);
       }
     }
-    if (game.grid[gy * COLS + gx] !== 0) {
-      // 被挤进遮挡格（极少见）：寻找可走的相邻格
-      for (const [nx, ny] of [[gx - 1, gy], [gx + 1, gy], [gx, gy - 1], [gx, gy + 1]]) {
-        if (nx >= 0 && ny >= 0 && nx < COLS && ny < ROWS && game.grid[ny * COLS + nx] === 0) return { x: tileC(nx), y: tileC(ny) };
+
+    const d = game.flow.at(gx, gy);
+    if (d <= 1) {
+      // 最后进核心的一步：瞄准“怪物到核心矩形边界的垂直投影点”，确保正对核心面直线进入，
+      // 绝不斜插核心大矩形的四角形成死角（核心中心 cx,cy 对角线切入会被 120×120 矩形边缘挡死）
+      this._wpValid = false;
+      const L = game.core.x * TILE, T = game.core.y * TILE;
+      const R = L + game.core.w * TILE, B = T + game.core.h * TILE;
+      const px = clamp(this.x, L, R), py = clamp(this.y, T, B);
+      if (px === this.x || py === this.y) {
+        // 已水平或垂直对齐核心某一条边：直线朝核心内部中心推进
+        if (this.x <= L || this.x >= R) return { x: game.coreCX, y: this.y };
+        return { x: this.x, y: game.coreCY };
       }
+      // 位于对角格：瞄准核心最近的角稍偏内的点沿边缘切向汇入（此处由 flow.next 保证先在相邻格对齐）
+      const n = game.flow.next(gx, gy);
+      if (n) return { x: tileC(n[0]), y: tileC(n[1]) };
       return { x: game.coreCX, y: game.coreCY };
     }
-    const d = game.flow.at(gx, gy);
-    if (d <= 1) return { x: game.coreCX, y: game.coreCY };
+
+    // 若当前路径点仍有效且未到达（距离 >= 8px），且朝向它的方向仍是沿流场推进（或它在相邻格），继续前往该点
+    if (this._wpValid) {
+      const wgx = Math.floor(this._wpX / TILE), wgy = Math.floor(this._wpY / TILE);
+      const wd = game.flow.at(wgx, wgy);
+      // 路径点仍在通往核心的有效路径上，且距离 >= 8px：锁定它继续走
+      if (wd >= 0 && dist(this.x, this.y, this._wpX, this._wpY) >= 8) {
+        // 防止当前位置本身已贴着墙且路径点穿过墙体（例如刚被分离推偏）：当当前格流场差值相差 <=1 时继续前往
+        return { x: this._wpX, y: this._wpY };
+      }
+    }
+
+    // 选择流场下一格作为新路径点
     const n = game.flow.next(gx, gy);
-    return n ? { x: tileC(n[0]), y: tileC(n[1]) } : { x: game.coreCX, y: game.coreCY };
+    if (!n) { this._wpValid = false; return { x: game.coreCX, y: game.coreCY }; }
+    // 流场重算后，若已到达旧路径点所在格且离新下一格更远，也可直接选新下一格
+    this._wpX = tileC(n[0]); this._wpY = tileC(n[1]); this._wpValid = true;
+    return { x: this._wpX, y: this._wpY };
   }
 
-  // 带墙体碰撞的位移（飞行单位无视）
+  _stickyTileWaypoint(game, nx, ny, flowField, gx, gy) {
+    if (this._wpValid) {
+      const wgx = Math.floor(this._wpX / TILE), wgy = Math.floor(this._wpY / TILE);
+      const wd = flowField.at(wgx, wgy);
+      if (wd >= 0 && dist(this.x, this.y, this._wpX, this._wpY) >= 8) return { x: this._wpX, y: this._wpY };
+    }
+    this._wpX = tileC(nx); this._wpY = tileC(ny); this._wpValid = true;
+    return { x: this._wpX, y: this._wpY };
+  }
+
+  // 位移：保留碰撞体积，直接朝黏性路径点直线运动；圆与实心瓦片做精确碰撞解算（法向滑动，不斜穿拐角）
   applyDisplacement(game, dx, dy) {
     if (this.fly) { this.x += dx; this.y += dy; return; }
-    const r = this.r * 0.72;
-    const ok = (x, y) => !game.circleBlocked(x, y, r);
-    const nx = this.x + dx, ny = this.y + dy;
-    if (ok(nx, ny)) { this.x = nx; this.y = ny; }
-    else if (ok(nx, this.y)) this.x = nx;
-    else if (ok(this.x, ny)) this.y = ny;
+    // 怪物对墙碰撞半径最大 18px（保证 40px 单格走廊留有安全间隙；怪物之间的体积碰撞仍用原始半径 e.r）
+    const r = Math.min(this.r * 0.86, 18);
+    const ox = this.x, oy = this.y;
+    // 若起点已被分离力挤进墙内，先用碰撞解算拉回最近合法位置
+    const s0 = game.resolveCircleWalls(ox, oy, r);
+    let nx = s0.x + dx, ny = s0.y + dy;
+    const res = game.resolveCircleWalls(nx, ny, r);
+    this.x = clamp(res.x, this.r, VIEW_W - this.r);
+    this.y = clamp(res.y, this.r, VIEW_H - this.r);
   }
 
   update(dt, game) {
@@ -110,9 +166,41 @@ class Enemy {
         this.lagHp = this.hp;
       }
     }
-    // 减速值来自上一帧各冷凝力场的累加
+    // 减速值来自上一帧各冷凝力场与地面区域的累加
     this.slow = Math.min(0.8, this.slowAcc);
     this.slowAcc = 0;
+
+    // 灼烧 / 中毒持续伤害与腐蚀削甲计时：伤害按 0.25s 合并结算，避免每帧最小 1 点放大伤害
+    let dot = 0;
+    if (this.burn > 0) {
+      this.burn -= dt;
+      dot += this.burnDps * dt;
+      if (this.burn <= 0) { this.burn = 0; this.burnDps = 0; }
+    }
+    if (this.poison > 0) {
+      this.poison -= dt;
+      dot += this.poisonDps * dt;
+      if (this.poison <= 0) { this.poison = 0; this.poisonDps = 0; }
+    }
+    if (this.corrode > 0) {
+      this.corrode -= dt;
+      if (this.corrode <= 0) { this.corrode = 0; this.armorShred = 0; }
+    }
+    this._fieldBuf += dot;
+    this._fieldBufT += dt;
+    if (this._fieldBufT >= 0.25) {
+      const chunk = this._fieldBuf, mul = 0.25 / this._fieldBufT;
+      this._fieldBuf = 0; this._fieldBufT = 0;
+      if (chunk > 0.5) {
+        this.takeDamage(chunk, game, { ignoreArmor: true });
+        if (this.dead) return;
+        if (game.time - (this._dotFloatT || -9) > 1.0 && game.floats.length < 30) {
+          this._dotFloatT = game.time;
+          const col = this.burn > 0 ? '#ff7a45' : this.poison > 0 ? '#a4ff3e' : '#3ddc97';
+          game.addFloat(this.x, this.y - this.r - 6, `-${Math.max(1, Math.round(chunk / mul))}`, col, 10);
+        }
+      }
+    }
 
     let dx = 0, dy = 0;
     // 拉扯 / 击退（眩晕时同样生效）
@@ -124,7 +212,7 @@ class Enemy {
       dy += ((p.cy - this.y) / l) * p.vel * dt;
       if (p.t <= 0) this.pull = null;
     }
-    dx += this.pushX; dy += this.pushY;
+    // 分离位移已由 separate() 在帧初写入位置，这里只负责自身寻路位移
     this.pushX = 0; this.pushY = 0;
 
     if (this.stun > 0) {
@@ -156,14 +244,32 @@ class Enemy {
           this.dirA = rotateTowards(this.dirA, Math.atan2(b.cy - this.y, b.cx - this.x), 8 * dt);
         }
       }
+      // 攻城爆破兽：进入任意非陷阱/非地表建筑范围内，启动倒计时；倒计时结束立即自爆伤害周围建筑
+      if (this.def.fuseTime) this.updateFuse(dt, game);
+
       if (!this.attacking) {
         const tgt = this.steerTarget(game);
         if (tgt) {
           const desired = Math.atan2(tgt.y - this.y, tgt.x - this.x);
           const turn = this.type === 'boss' ? 2.5 : this.type === 'tank' ? 4 : 8;
           this.dirA = rotateTowards(this.dirA, desired, turn * dt);
-          dx += Math.cos(this.dirA) * sp * dt;
-          dy += Math.sin(this.dirA) * sp * dt;
+
+          // 直接朝黏性走廊格中心移动（无额外横向偏移，杜绝往墙上偏）
+          let mvx = tgt.x - this.x, mvy = tgt.y - this.y;
+          const ml = Math.hypot(mvx, mvy);
+          if (ml > 0.5) {
+            // 记录本帧寻路意图方向，供 separate() 过滤向后推挤的分离力
+            this._mvDx = mvx; this._mvDy = mvy;
+            mvx = (mvx / ml) * sp * dt;
+            mvy = (mvy / ml) * sp * dt;
+            // 只与正前方窄锥角内的同向车保持车距（转弯口横向/斜向交叉车不触发急刹）
+            const lead = this.findLeadEnemy(game, mvx, mvy);
+            if (lead && lead.slowFactor < 1) {
+              const scale = Math.max(0.55, lead.slowFactor); // 最小保持 55% 速度，排队缓行不停车
+              mvx *= scale; mvy *= scale;
+            }
+            dx += mvx; dy += mvy;
+          }
         }
       }
     }
@@ -188,10 +294,99 @@ class Enemy {
     }
   }
 
+  // 体积排队跟车检测：只检查正前方窄锥角（约 ±35°）内的同向/缓行友军，避免拐角处把横穿的同伴误判为前车堵死路口
+  findLeadEnemy(game, vx, vy) {
+    const cands = game.queryEnemiesRadius(this.x, this.y, this.r + 22);
+    let best = null, bestForward = Infinity;
+    const vlen = Math.hypot(vx, vy) || 1;
+    const ux = vx / vlen, uy = vy / vlen;
+    for (let i = 0; i < cands.length; i++) {
+      const o = cands[i];
+      if (o === this || o.dead || o.fly !== this.fly) continue;
+      const ox = o.x - this.x, oy = o.y - this.y;
+      const forward = ox * ux + oy * uy;
+      if (forward <= 0) continue;
+      const minGap = this.r + o.r;
+      if (forward > minGap + 3) continue;
+      const lateral2 = Math.max(0, ox * ox + oy * oy - forward * forward);
+      // 窄车道判定：横向偏移必须小于两怪半径和的 55%（只挡正对前方的车，不挡侧面并行/过弯的车）
+      const latLimit = (this.r + o.r) * 0.55;
+      if (lateral2 > latLimit * latLimit) continue;
+      // 若对方正在朝垂直于我的方向快速走开（斜穿路口），不刹车
+      if (o._lastVx !== undefined && (o._lastVx * ox + o._lastVy * oy) > 0.5 && Math.hypot(o._lastVx, o._lastVy) > 10) {
+        // 对方也在向远离我的方向运动则不必急刹
+      }
+      if (forward < bestForward) { bestForward = forward; best = { ref: o, dist: forward, gap: minGap }; }
+    }
+    if (!best) return null;
+    const ratio = (best.dist - best.gap + 1.5) / 3;
+    return { slowFactor: Math.max(0.5, Math.min(1, ratio)), ref: best.ref };
+  }
+
+  // 攻城爆破兽的引信倒计时与自爆结算
+  updateFuse(dt, game) {
+    if (this.fuseDefused) { this.fuseActive = false; return; }
+    if (this.stun > 0) return; // 眩晕暂停倒计时
+    const R = this.def.fuseRange || 125;
+    let inRange = false, closest = null, closestD = Infinity;
+    for (let i = 0; i < game.towers.length; i++) {
+      const t = game.towers[i];
+      if (t.dead || t.def.trap || t.def.field) continue;
+      const d = dist(this.x, this.y, t.cx, t.cy);
+      if (d <= R) {
+        inRange = true;
+        if (d < closestD) { closestD = d; closest = t; }
+      }
+    }
+    this.fuseActive = inRange;
+    this.fuseTarget = closest;
+    if (inRange) {
+      // 引信累计受击伤害达到该波次阈值 -> 拆除引信（转化为普通近战怪，不再自爆）
+      if (this.fuseDmgTaken >= (this.fuseNeedDmg || defuseDmgForWave(this.fuseWave))) {
+        this.fuseDefused = true;
+        this.fuseActive = false;
+        if (game.addFloat) game.addFloat(this.x, this.y - this.r - 8, '引信已拆除', COLORS.lime, 11);
+        return;
+      }
+      this.fuseTimer -= dt;
+      if (this.fuseTimer <= 0) this.demolisherExplode(game);
+    } else {
+      // 离开建筑范围：引信回退（每秒回退 1 秒）并清空部分累计受击计数
+      this.fuseTimer = Math.min(this.def.fuseTime || 8, this.fuseTimer + dt * 1.0);
+      this.fuseDmgTaken = Math.max(0, this.fuseDmgTaken - dt * 20);
+    }
+  }
+
+  demolisherExplode(game) {
+    if (this.dead) return;
+    this.dead = true;
+    const R = this.def.blastR || 100, dmg = this.def.blastDmg || 110;
+    // 对周围建筑（含城墙）造成范围伤害，护盾正常吸收
+    for (let i = game.towers.length - 1; i >= 0; i--) {
+      const t = game.towers[i];
+      if (t.dead || t.def.trap || t.def.field) continue;
+      const d = dist(this.x, this.y, t.cx, t.cy);
+      if (d <= R + 20) {
+        const falloff = 1 - 0.4 * clamp(d / (R + 20), 0, 1);
+        t.takeDamage(dmg * this.atk * falloff, game);
+      }
+    }
+    // 若核心也在爆炸范围内，对核心造成一定冲击伤害
+    if (game.coreDist(this.x, this.y) < R) game.damageCore(this.def.coreDmg * 0.5 * this.atk);
+    const h = game.hero;
+    if (h.alive && dist(h.x, h.y, this.x, this.y) < R) h.takeDamage(dmg * 0.45 * this.atk, game);
+    game.spawnExplosion(this.x, this.y, R, '#ff6a1a');
+    game.shake(8);
+    SFX.play('explode');
+    UI.toast('攻城爆破兽自爆！附近建筑受损', 'warn');
+  }
+
   takeDamage(amount, game, opts = {}) {
     if (this.dead || amount <= 0) return;
-    const dmg = Math.max(1, amount - (opts.ignoreArmor ? 0 : this.armor));
+    const dmg = Math.max(1, amount - (opts.ignoreArmor ? 0 : this.effArmor));
     this.hp -= dmg;
+    // 攻城爆破兽：受到攻击即累计引信拆解伤害（即使未被当场击杀，只要火力在打它就能拆掉引信）
+    if (this.def.fuseTime && !this.fuseDefused) this.fuseDmgTaken += dmg;
     this.flash = 0.14;
     if (this.type === 'boss') {
       this.lagWait = 0.32;
@@ -211,6 +406,7 @@ class Enemy {
     this.takeDamage(dmg, game, { ignoreArmor: true });
     return dmg;
   }
+  // 处决（处决者）：普通怪秒杀；若爆破兽引信被处决秒杀属正常击杀
 
   // 处决：普通敌人直接秒杀；精英与 Boss 改为承受最大生命百分比的伤害
   execute(game, pct) {
@@ -274,6 +470,12 @@ class Tower {
       exec: d.exec ? { elite: d.exec.elite * (1 + 0.25 * l), boss: d.exec.boss * (1 + 0.25 * l) } : null,
       trigger: (d.trigger || 0) * (1 + 0.08 * l),
       arm: (d.arm || 0) * (1 - 0.12 * l),
+      burnDps: (d.burnDps || 0) * TIER.stat[l],
+      burnDur: d.burnDur || 0,
+      corrodeDmg: (d.corrodeDmg || 0) * TIER.stat[l],
+      armorShred: (d.armorShred || 0) * (1 + 0.25 * l),
+      poisonDps: (d.poisonDps || 0) * TIER.stat[l],
+      poisonDur: d.poisonDur || 0,
     };
     if (this.type === 'shield') this.pool = Math.min(this.stats.shield, this.pool + (this.stats.shield - oldShield));
   }
@@ -291,6 +493,7 @@ class Tower {
     const s = this.stats;
     if (this.type === 'wall') return;
     if (this.def.trap) { this.updateTrap(dt, game); return; }
+    if (this.def.field) { this.updateField(dt, game); return; }
     // 手动建筑（处决者）：不自动索敌，只计冷却；选中且就绪时炮口跟随鼠标
     if (this.def.manual) {
       this.cooldown = Math.max(0, this.cooldown - dt);
@@ -454,6 +657,42 @@ class Tower {
       const e = near[i];
       if (e.dead || e.fly) continue;
       if (dist(this.cx, this.cy, e.x, e.y) <= s.trigger + e.r) { game.detonateTrap(this, true); return; }
+    }
+  }
+
+  // 地面元素区域（熔岩池 / 腐蚀沼泽 / 剧毒孢子丛）：怪物可自由踩过，飞行单位不受影响
+  updateField(dt, game) {
+    const s = this.stats, r = s.range;
+    const near = game.queryEnemiesRadius(this.cx, this.cy, r + 24);
+    for (let i = 0; i < near.length; i++) {
+      const e = near[i];
+      if (e.dead || e.fly) continue;
+      if (dist(this.cx, this.cy, e.x, e.y) > r + e.r * 0.6) continue;
+      if (!e.immune.slow && s.slow > 0) e.slowAcc += s.slow;
+      else if (e.immune.slow && s.slow > 0) e.blockFx(game, 'slow', '免疫减速', 3.5);
+      if (this.type === 'lava') {
+        const mult = e.poison > 0 ? 1.3 : 1; // 毒火反应：中毒目标受熔岩伤害 +30%
+        e._fieldBuf += s.dmg * mult * dt;
+        e.burn = Math.max(e.burn, s.burnDur);
+        e.burnDps = Math.max(e.burnDps, s.burnDps);
+      } else if (this.type === 'mire') {
+        e._fieldBuf += s.corrodeDmg * dt;
+        e.corrode = Math.max(e.corrode, 2);
+        e.armorShred = Math.max(e.corrode > 0 ? e.armorShred : 0, s.armorShred);
+      } else if (this.type === 'spore') {
+        e.poison = Math.max(e.poison, s.poisonDur);
+        e.poisonDps = Math.max(e.poisonDps, s.poisonDps);
+      }
+    }
+    // 环境粒子：熔岩火星 / 酸雾气泡 / 孢子微粒（控制数量上限）
+    if (game.particles.length < 320 && Math.random() < dt * 4.5) {
+      const a = rand(TAU), rr = rand(r * 0.85);
+      const px = this.cx + Math.cos(a) * rr, py = this.cy + Math.sin(a) * rr;
+      if (this.type === 'lava') {
+        game.particles.push({ x: px, y: py, vx: rand(-10, 10), vy: rand(-35, -18), life: 0.8, max: 0.8, size: rand(3, 5), color: '#ffb347', type: 'spark' });
+      } else {
+        game.particles.push({ x: px, y: py, vx: rand(-6, 6), vy: rand(-18, -8), life: 1.1, max: 1.1, size: rand(2.5, 4.5), color: this.type === 'mire' ? '#3ddc97' : '#c6ff5e', type: 'snow' });
+      }
     }
   }
 

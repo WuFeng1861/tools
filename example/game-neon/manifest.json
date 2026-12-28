@@ -1,10 +1,12 @@
 {
   "id": "game",
   "name": "霓虹堡垒",
-  "version": "1.0.0",
-  "description": "自动识别：目录内含 index.html，已按本地网页工具接管",
-  "icon": "📄",
-  "type": "static",
+  "version": "1.1.0",
+  "description": "霓虹堡垒，塔防游戏（内置可控脚本桥接服务）",
+  "icon": "🎮",
+  "type": "local",
+  "main": "app.js",
   "html": "index.html",
-  "port": 0
+  "port": 35556,
+  "autoStart": false
 }

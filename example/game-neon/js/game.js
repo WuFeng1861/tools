@@ -425,7 +425,9 @@ class Game {
       enemies: this.enemies.filter(e => !e.dead).map(e => ({
         type: e.type, x: e.x, y: e.y, hp: e.hp, maxHp: e.maxHp, armor: e.armor,
         dirA: e.dirA, slow: e.slow, stun: e.stun, contactCd: e.contactCd,
+        burn: e.burn, burnDps: e.burnDps, poison: e.poison, poisonDps: e.poisonDps, corrode: e.corrode, armorShred: e.armorShred,
         attackCd: e.attackCd, summonCd: e.summonCd, healCd: e.healCd, age: e.age,
+        fuseActive: e.fuseActive, fuseTimer: e.fuseTimer, fuseDefused: !!e.fuseDefused, fuseDmgTaken: e.fuseDmgTaken || 0, fuseWave: e.fuseWave || 1,
         affixes: e.elite ? e.affixes : null,
       })),
       hero: {
@@ -455,7 +457,7 @@ class Game {
     if (!d) { UI.toast('未找到可恢复的存档', 'error'); return false; }
     this.loadLevel(d.levelIdx);
     this.time = typeof d.time === 'number' ? d.time : 0;
-    this.speed = d.speed === 2 ? 2 : 1;
+    this.speed = Number.isInteger(d.speed) && d.speed >= 1 && d.speed <= 10 ? d.speed : 1;
     this.energy = typeof d.energy === 'number' ? d.energy : this.level.energy;
     this.coreMax = typeof d.coreMax === 'number' ? d.coreMax : this.level.coreHP;
     this.coreHp = clamp(typeof d.coreHp === 'number' ? d.coreHp : this.coreMax, 1, this.coreMax);
@@ -497,11 +499,21 @@ class Game {
       e.dirA = ed.dirA || 0;
       e.slow = ed.slow || 0;
       e.stun = ed.stun || 0;
+      e.burn = ed.burn || 0; e.burnDps = ed.burnDps || 0;
+      e.poison = ed.poison || 0; e.poisonDps = ed.poisonDps || 0;
+      e.corrode = ed.corrode || 0; e.armorShred = ed.armorShred || 0;
       e.contactCd = ed.contactCd || 0;
       e.attackCd = ed.attackCd || 0.6;
       e.summonCd = ed.summonCd || 0;
       e.healCd = ed.healCd || 0;
       e.age = ed.age || 0;
+      if (e.def.fuseTime) {
+        if (typeof ed.fuseTimer === 'number') e.fuseTimer = clamp(ed.fuseTimer, 0.5, e.def.fuseTime);
+        e.fuseActive = !!ed.fuseActive;
+        if (ed.fuseDefused) e.fuseDefused = true;
+        if (typeof ed.fuseDmgTaken === 'number') e.fuseDmgTaken = ed.fuseDmgTaken;
+        if (typeof ed.fuseWave === 'number') { e.fuseWave = ed.fuseWave; e.fuseNeedDmg = defuseDmgForWave(ed.fuseWave); }
+      }
       if (ed.type === 'boss') {
         e.lagHp = e.hp;
         e.lagWait = 0;
@@ -614,14 +626,15 @@ class Game {
   }
 
   validatePlace(gx, gy) {
+    if (this.buildType && !TowerTuning.isEnabled(this.buildType)) return { ok: false, reason: '该建筑已禁用' };
     if (gx < 0 || gy < 0 || gx >= COLS || gy >= ROWS) return { ok: false, reason: '超出区域' };
     const i = gy * COLS + gx;
     if (this.noBuild[i]) return { ok: false, reason: '此处无法建造' };
     if (this.grid[i] !== 0) return { ok: false, reason: '已有建筑' };
     if (this.towerAt(gx, gy)) return { ok: false, reason: '已有建筑' }; // 陷阱不写入格子，需单独查重
-    // 陷阱不占格、不挡路：可以直接丢进敌群
+    // 陷阱与地表区域不占格、不挡路：可以直接放在怪物行进路线上
     const bd = TOWERS[this.buildType];
-    if (bd && bd.trap) return { ok: true, reason: '' };
+    if (bd && (bd.trap || bd.field)) return { ok: true, reason: '' };
     if (this.enemies.some(e => !e.dead && tileOf(e.x) === gx && tileOf(e.y) === gy)) return { ok: false, reason: '敌人阻挡' };
     if (this.hero.alive && tileOf(this.hero.x) === gx && tileOf(this.hero.y) === gy) return { ok: false, reason: '英雄在此' };
     if (!this.pathOKAfter(gx, gy)) return { ok: false, reason: '不能堵死通往核心的路线' };
@@ -646,6 +659,7 @@ class Game {
 
   // ==================== 建造 ====================
   setBuildType(type) {
+    if (type && !TowerTuning.isEnabled(type)) type = null;
     this.buildType = type;
     if (type) this.select(null);
     UI.updateBuildBar(this);
@@ -667,8 +681,8 @@ class Game {
     const t = new Tower(this.buildType, gx, gy, def.maxLvl || this.maxTowerLevel);
     if (this.isStress) this.applyStressHP(t);
     this.towers.push(t);
-    // 陷阱不写入格子，无需重算流场
-    if (!def.trap) {
+    // 陷阱与地表不写入格子，无需重算流场
+    if (!def.trap && !def.field) {
       this.grid[gy * COLS + gx] = 1;
       this.computeFlow();
     }
@@ -694,6 +708,7 @@ class Game {
       else t.hp = clamp(hpRatio * t.maxHp, 1, t.maxHp);
       if (cdTotal) t.cooldown = cdRatio * t.stats.cd;
     }
+    if (this.buildType && !TowerTuning.isEnabled(this.buildType)) this.setBuildType(null);
     if (this.state === 'playing' || this.state === 'paused') {
       UI.buildSlots(this);
       UI.updateBuildBar(this);
@@ -704,7 +719,7 @@ class Game {
   removeTower(t, destroyed) {
     const i = this.towers.indexOf(t);
     if (i >= 0) this.towers.splice(i, 1);
-    if (!t.def.trap) {
+    if (!t.def.trap && !t.def.field) {
       this.grid[t.gy * COLS + t.gx] = 0;
       this.computeFlow();
     }
@@ -840,7 +855,7 @@ class Game {
   nearestBuilding(x, y, range) {
     let best = null, bd = range;
     for (const t of this.towers) {
-      if (t.dead || t.def.trap) continue; // 陷阱埋于地下，不会被怪物锁定攻击
+      if (t.dead || t.def.trap || t.def.field) continue; // 陷阱埋于地下、地表无实体阻挡，不会被怪物锁定攻击
       const d = dist(x, y, t.cx, t.cy);
       if (d <= bd) { bd = d; best = t; }
     }
@@ -879,6 +894,44 @@ class Game {
     const k = r * 0.7071;
     return this.pointBlocked(x + r, y) || this.pointBlocked(x - r, y) || this.pointBlocked(x, y + r) || this.pointBlocked(x, y - r)
       || this.pointBlocked(x + k, y + k) || this.pointBlocked(x - k, y + k) || this.pointBlocked(x + k, y - k) || this.pointBlocked(x - k, y - k);
+  }
+
+  // 精确「圆 vs 实心瓦片矩形」碰撞解算：逐格做最小位移推离（MTV）后立即更新位置，
+  // 避免多面墙推力相加产生抵消/斜推；迭代 4 次即可完全贴合所有墙面
+  resolveCircleWalls(x, y, r) {
+    const startX = x, startY = y;
+    for (let iter = 0; iter < 4; iter++) {
+      let anyPen = false;
+      const gx0 = Math.max(0, tileOf(x - r - 2)), gx1 = Math.min(COLS - 1, tileOf(x + r + 2));
+      const gy0 = Math.max(0, tileOf(y - r - 2)), gy1 = Math.min(ROWS - 1, tileOf(y + r + 2));
+      for (let gy = gy0; gy <= gy1; gy++) {
+        for (let gx = gx0; gx <= gx1; gx++) {
+          if (!this.grid[gy * COLS + gx]) continue;
+          const L = gx * TILE, T = gy * TILE, R = L + TILE, B = T + TILE;
+          const cx = clamp(x, L, R), cy = clamp(y, T, B);
+          const dx = x - cx, dy = y - cy;
+          const d2 = dx * dx + dy * dy;
+          if (d2 >= r * r) continue;
+          anyPen = true;
+          if (d2 < 1e-8) {
+            // 圆心落在瓦片矩形内部：推向最近外边缘并留出 r 余量
+            const dl = x - L, dr = R - x, dt = y - T, db = B - y;
+            const m = Math.min(dl, dr, dt, db);
+            if (m === dl) x = L - r - 0.05;
+            else if (m === dr) x = R + r + 0.05;
+            else if (m === dt) y = T - r - 0.05;
+            else y = B + r + 0.05;
+          } else {
+            const d = Math.sqrt(d2);
+            const pen = r - d + 0.02;
+            x += (dx / d) * pen;
+            y += (dy / d) * pen;
+          }
+        }
+      }
+      if (!anyPen) break;
+    }
+    return { x, y, moved: Math.hypot(x - startX, y - startY) > 0.001 };
   }
   coreDist(x, y) {
     const L = this.core.x * TILE, T = this.core.y * TILE;
@@ -943,6 +996,8 @@ class Game {
     for (let i = 0; i < b.def.summon; i++) {
       const a = rand(TAU);
       const e = new Enemy('crawler', b.x + Math.cos(a) * (b.r + 8), b.y + Math.sin(a) * (b.r + 8), this, { x: b.x, y: b.y });
+      const res = this.resolveCircleWalls(e.x, e.y, e.r * 0.88);
+      e.x = res.x; e.y = res.y;
       e.dirA = a;
       this.enemies.push(e);
     }
@@ -973,7 +1028,7 @@ class Game {
     const m = this.time / 60, E = ENDLESS;
     return {
       hp: endlessHpMul(n),
-      speed: 1 + endlessRamp(n, m, E.speedCap, E.rampTau, E.speedTimeCap, E.speedPerMin),
+      speed: 1 + endlessRamp(n, m, E.speedCap, E.speedRampTau, E.speedTimeCap, E.speedPerMin),
       atk: 1 + endlessRamp(n, m, E.atkCap, E.rampTau, E.atkTimeCap, E.atkPerMin),
     };
   }
@@ -1245,54 +1300,80 @@ class Game {
     if (this.arcs.length > 40) this.arcs.splice(0, this.arcs.length - 40);
   }
 
-  // 敌人之间的分离力（复用空间哈希网格 + 平方距离 + 单怪邻域上限，杜绝扎堆卡顿）
+  // 敌人之间的体积分离力（保留怪物体积碰撞，但避免对称后推堵死路口）：
+  // 1) 按半径平方（质量）分配推离权重，大怪不易被小怪挤飞；
+  // 2) 推离时直接做墙体碰撞约束，绝不把同伴推向墙里；
+  // 3) 若两只怪面对面/紧挨导致纯后退无法脱困，增加一点「向右绕行」的切向偏置，模拟行人错身；
+  // 4) 最终对每个敌人统一过一次 resolveCircleWalls，杜绝重叠堆叠挤进实心格。
   separate() {
     const g = this.enemyGrid;
-    const nbsX = SpatialGrid._nbX, nbsY = SpatialGrid._nbY;
-    for (let u = 0; u < g.used.length; u++) {
-      const idx = g.used[u];
-      const list = g.buckets[idx];
-      const len = list.length;
-      if (len === 0) continue;
-      const cx = idx % g.cols, cy = (idx / g.cols) | 0;
-      for (let a = 0; a < len; a++) {
-        const e1 = list[a];
-        if (e1.dead) continue;
-        let checks = 0;
-        for (let b = a + 1; b < len && checks < 8; b++) {
-          const e2 = list[b];
-          if (e1.fly !== e2.fly) continue;
-          const dx = e1.x - e2.x, dy = e1.y - e2.y;
-          const min = (e1.r + e2.r) * 0.85;
-          const d2 = dx * dx + dy * dy;
-          if (d2 >= min * min || d2 < 0.0001) continue;
-          checks++;
-          const d = Math.sqrt(d2);
-          const f = (min - d) / d * 0.25;
-          const fx = dx * f, fy = dy * f;
-          e1.pushX += fx; e1.pushY += fy;
-          e2.pushX -= fx; e2.pushY -= fy;
-        }
-        for (let k = 0; k < 4 && checks < 10; k++) {
-          const nx = cx + nbsX[k], ny = cy + nbsY[k];
-          if (nx < 0 || nx >= g.cols || ny >= g.rows) continue;
-          const other = g.buckets[ny * g.cols + nx];
-          for (let b = 0; b < other.length && checks < 10; b++) {
-            const e2 = other[b];
-            if (e1.fly !== e2.fly) continue;
-            const dx = e1.x - e2.x, dy = e1.y - e2.y;
-            const min = (e1.r + e2.r) * 0.85;
-            const d2 = dx * dx + dy * dy;
-            if (d2 >= min * min || d2 < 0.0001) continue;
-            checks++;
-            const d = Math.sqrt(d2);
-            const f = (min - d) / d * 0.25;
-            const fx = dx * f, fy = dy * f;
-            e1.pushX += fx; e1.pushY += fy;
-            e2.pushX -= fx; e2.pushY -= fy;
-          }
-        }
+    const moved = [];
+    const applyPush = (e1, e2) => {
+      if (e1.dead || e2.dead || e1.fly !== e2.fly) return;
+      const dx = e1.x - e2.x, dy = e1.y - e2.y;
+      const min = (e1.r + e2.r) * 0.92;
+      let d2 = dx * dx + dy * dy;
+      if (d2 >= min * min) return;
+      let d = Math.sqrt(d2);
+      let ux, uy;
+      if (d < 0.001) {
+        const a = (e1.phase || 0) * 3 + e1.x;
+        ux = Math.cos(a); uy = Math.sin(a); d = 0.01;
+      } else { ux = dx / d; uy = dy / d; }
+      const overlap = min - d;
+      const m1 = (e1.r || 10) * (e1.r || 10), m2 = (e2.r || 10) * (e2.r || 10);
+      const w1 = m2 / (m1 + m2), w2 = m1 / (m1 + m2);
+      // 切向绕行分量：把正对头顶撞的力转成一部分横向错开力，消除“面对面顶牛互堵”
+      const side = (e1.phase || 0) >= (e2.phase || 0) ? 1 : -1;
+      const tx = -uy * 0.3 * side, ty = ux * 0.3 * side;
+      const pushCoef = Math.min(0.3, overlap / min) * 0.7;
+      let fx1 = (ux * w1 + tx * w1 * 0.6) * overlap * pushCoef;
+      let fy1 = (uy * w1 + ty * w1 * 0.6) * overlap * pushCoef;
+      let fx2 = (-ux * w2 - tx * w2 * 0.3) * overlap * pushCoef;
+      let fy2 = (-uy * w2 - ty * w2 * 0.3) * overlap * pushCoef;
+      // 关键：滤除“沿自身前进方向的反向分量”——只从侧面挤开，绝不往后推（消除拐角人流拔河死锁）
+      for (const [e, fx, fy, out] of [[e1, fx1, fy1, 0], [e2, fx2, fy2, 1]]) {
+        if (e._mvDx !== undefined && (e._mvDx || e._mvDy)) {
+          const ml = Math.hypot(e._mvDx, e._mvDy);
+          const md1 = e._mvDx / ml, md2 = e._mvDy / ml;
+          const p = fx * md1 + fy * md2;
+          if (p < 0) {
+            const nx = fx - p * md1, ny = fy - p * md2;
+            e.pushX += nx; e.pushY += ny;
+          } else { e.pushX += fx; e.pushY += fy; }
+        } else { e.pushX += fx; e.pushY += fy; }
       }
+      moved.push(e1, e2);
+    };
+    // 使用空间网格查询每只怪周围同伴（比原固定邻格遍历更少漏判跨格重叠）
+    const es = this.enemies;
+    for (let i = 0; i < es.length; i++) {
+      const e1 = es[i];
+      if (e1.dead) continue;
+      const near = g.queryRadius(e1.x, e1.y, e1.r + 26);
+      let cnt = 0;
+      for (let j = 0; j < near.length && cnt < 10; j++) {
+        if (near[j] === e1) continue;
+        applyPush(e1, near[j]);
+        cnt++;
+      }
+    }
+    // 将累积的分离推力写入位置，并解算墙体碰撞防止推进墙内
+    const seen = new Set();
+    for (const e of moved) {
+      if (e.dead || seen.has(e)) continue;
+      seen.add(e);
+      if (Math.abs(e.pushX) < 0.01 && Math.abs(e.pushY) < 0.01) { e.pushX = 0; e.pushY = 0; continue; }
+      // 分离位移上限：每帧分离推动不超过自身 0.6 倍步长，避免挤压剧烈弹跳
+      const lenP = Math.hypot(e.pushX, e.pushY);
+      const maxP = Math.max(0.4, (e.speed || 50) * 0.5 * (1 / 30));
+      const k = lenP > maxP ? maxP / lenP : 1;
+      if (e.fly) { e.x += e.pushX * k; e.y += e.pushY * k; }
+      else {
+        const res = this.resolveCircleWalls(e.x + e.pushX * k, e.y + e.pushY * k, Math.min(e.r * 0.86, 18));
+        e.x = res.x; e.y = res.y;
+      }
+      e.pushX = 0; e.pushY = 0;
     }
   }
 
@@ -1315,7 +1396,32 @@ class Game {
       if (this.hero.alive && this.enemies.some(e => !e.dead && e.def.chaseR)) this.computeChaseFlow();
     }
     this.separate();
-    for (const e of this.enemies) if (!e.dead) e.update(dt, this);
+    for (const e of this.enemies) {
+      if (!e.dead) e.update(dt, this);
+    }
+    // 终检：把仍停留在实心格内的地面怪平滑推到最近的空格（杜绝卡墙遗留）
+    for (const e of this.enemies) {
+      if (e.dead || e.fly) continue;
+      if (this.pointBlocked(e.x, e.y)) {
+        const r = Math.min(e.r * 0.86, 18);
+        const gx = clamp(tileOf(e.x), 0, COLS - 1), gy = clamp(tileOf(e.y), 0, ROWS - 1);
+        let best = null, bd = Infinity;
+        for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+          const nx = gx + dx, ny = gy + dy;
+          if (nx < 0 || ny < 0 || nx >= COLS || ny >= ROWS) continue;
+          if (this.grid[ny * COLS + nx] || this.flow.at(nx, ny) < 0) continue;
+          const tx = tileC(nx), ty = tileC(ny), d = dist(e.x, e.y, tx, ty);
+          if (d < bd) { bd = d; best = { x: tx, y: ty }; }
+        }
+        if (best) {
+          const ang = Math.atan2(best.y - e.y, best.x - e.x);
+          const nx = e.x + Math.cos(ang) * 95 * dt, ny = e.y + Math.sin(ang) * 95 * dt;
+          const res = this.resolveCircleWalls(nx, ny, r);
+          e.x = res.x; e.y = res.y;
+          if (dist(e.x, e.y, best.x, best.y) < 4) { e.x = best.x; e.y = best.y; }
+        }
+      }
+    }
     this.rebuildEnemyGrid();
     for (const t of this.towers) if (!t.dead) t.update(dt, this);
     // 引爆后的陷阱在此统一清理（避免遍历中 splice 跳过下一座建筑）
@@ -1330,7 +1436,18 @@ class Game {
   loop(now) {
     this.perf.tick(now);
     const rawFrame = now - this.last;
-    const rawDt = Math.min(0.05, rawFrame / 1000);
+    this.last = now;
+    try {
+      this.advanceGame(rawFrame, now);
+    } catch (e) {
+      console.error('[neon-loop]', e);
+    }
+    requestAnimationFrame(t => this.loop(t));
+  }
+
+  // 推进游戏逻辑与画面（独立于 rAF，可被后台保活定时器在标签页隐藏时调用）
+  advanceGame(rawFrameMs, now = performance.now()) {
+    const rawDt = Math.min(0.05, rawFrameMs / 1000);
     const dt = rawDt;
     this.last = now;
     if (this.state === 'playing') {
@@ -1343,6 +1460,7 @@ class Game {
         }
       }
     }
+    if (document.hidden) return; // 后台不渲染画布，只跑逻辑
     // 菜单/暂停时画面冻结，不再逐帧重绘画布（2K 下省掉整块画布上传与半透明覆盖层合成），只在切换后补绘几帧
     if (this.state === 'playing' || this.state === 'victory' || this.state === 'defeat' || this._needsRender > 0) {
       if (this._needsRender > 0) this._needsRender--;
@@ -1351,7 +1469,10 @@ class Game {
     UI.updateBossBanner(this, now / 1000);
     this.uiTimer += dt;
     if (this.uiTimer > 0.1) { this.uiTimer = 0; UI.update(this); }
-    this.adaptQuality(rawFrame);
+    this.adaptQuality(rawFrameMs);
+  }
+
+  startLoop() {
     requestAnimationFrame(t => this.loop(t));
   }
 
@@ -1423,10 +1544,12 @@ class Game {
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) {
         if (this.state === 'playing' || this.state === 'paused') this.saveRun(true);
-        if (this.state === 'playing') this.togglePause();
+        // 外部脚本接管期间不因切到后台而自动暂停，方便用户边看终端边看游戏
+        if (this.state === 'playing' && !(window.gameAPI && window.gameAPI.preventAutoPause)) this.togglePause();
       }
     });
     window.addEventListener('blur', () => {
+      if (window.gameAPI && window.gameAPI.preventAutoPause) return;
       this.keys = {}; this.mouse.down = false;
       if (this.state === 'playing') {
         this.saveRun(true);
@@ -1484,10 +1607,11 @@ class Game {
     else if (k === 'u') this.upgradeSelected();
     else if (k === 'x' || k === 'delete' || k === 'backspace') this.sellSelected();
     else {
-      // 建造热键：1-9、0，第 11 个起为 Z C V B（字母热键不响应 Ctrl / Alt / Meta 组合）
-      const idx = BUILD_KEYS.indexOf(k);
-      if (idx < 0 || (idx >= 10 && (e.ctrlKey || e.metaKey || e.altKey))) return;
-      const type = this.level.towers[idx];
+      // 建造热键：默认 1-9、0 后接 Z C V B，可在「建筑属性 → 启用与快捷键」自定义；仅对本关已启用的建筑生效
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const enabled = this.level.towers.filter(t => TowerTuning.isEnabled(t));
+      const map = computeBuildKeys(enabled, TowerTuning.hotkeys, this.level.towers);
+      const type = Object.keys(map).find(t => map[t] === k);
       if (type) this.setBuildType(this.buildType === type ? null : type);
     }
   }
@@ -1564,8 +1688,11 @@ class Game {
     }
   }
 
+  // 游戏倍速档位（界面按钮与快捷键 F 按 ×1 → ×2 → ×5 → ×10 循环；API setSpeed 支持 1~10 任意整数）
   toggleSpeed() {
-    this.speed = this.speed === 1 ? 2 : 1;
+    const steps = [1, 2, 5, 10];
+    const idx = steps.indexOf(this.speed);
+    this.speed = idx >= 0 ? steps[(idx + 1) % steps.length] : (this.speed >= 5 ? 10 : this.speed >= 2 ? 5 : 2);
     UI.updateButtons(this);
   }
 

@@ -73,6 +73,37 @@ function paintTrap(ctx, type, o, t) {
   }
 }
 
+// 地面元素区域（图标 / 预览用）：以原点为中心的地块纹理
+function paintFieldBody(ctx, type, o, t) {
+  ctx.save();
+  const r = 17;
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU);
+  if (type === 'lava') {
+    const g = ctx.createRadialGradient(0, 0, 2, 0, 0, r);
+    g.addColorStop(0, '#ffd23f'); g.addColorStop(0.45, '#ff5a2a'); g.addColorStop(1, '#5a1408');
+    ctx.fillStyle = g; ctx.fill();
+    ctx.strokeStyle = '#ff8c42'; ctx.lineWidth = 1.6; ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,210,63,0.85)'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(-11, -3); ctx.quadraticCurveTo(-3, 2, 4, -4); ctx.lineTo(11, -2); ctx.stroke();
+  } else if (type === 'mire') {
+    ctx.fillStyle = '#0d3329'; ctx.fill();
+    ctx.strokeStyle = '#3ddc97'; ctx.lineWidth = 1.6; ctx.stroke();
+    ctx.fillStyle = 'rgba(61,220,151,0.45)';
+    for (const [x, y, rr] of [[-6, -4, 4], [6, 3, 3.2], [-2, 8, 2.6], [7, -7, 2.2]]) { ctx.beginPath(); ctx.arc(x, y, rr, 0, TAU); ctx.fill(); }
+  } else {
+    ctx.fillStyle = '#162b10'; ctx.fill();
+    ctx.strokeStyle = '#a4ff3e'; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.strokeStyle = '#a4ff3e'; ctx.lineWidth = 1.4;
+    for (let i = 0; i < 9; i++) {
+      const a = (i * TAU) / 9 + 0.2;
+      ctx.beginPath(); ctx.moveTo(Math.cos(a) * 3, Math.sin(a) * 3);
+      ctx.quadraticCurveTo(Math.cos(a + 0.35) * 9, Math.sin(a + 0.35) * 9, Math.cos(a) * 14, Math.sin(a) * 14); ctx.stroke();
+    }
+    ctx.fillStyle = '#e8ffb0'; ctx.beginPath(); ctx.arc(0, 0, 3, 0, TAU); ctx.fill();
+  }
+  ctx.restore();
+}
+
 // 仅真正拥有范围力场的辅助/控制塔才绘制常驻光环（攻击塔不再铺满全屏造成巨量过度绘制）
 const AURA_TOWER_TYPES = new Set(['cryo', 'emp', 'graviton', 'shield', 'repair']);
 // 塔数达到该阈值后不再每帧叠加半透明光环填充图（范围圈始终烘焙在静态层）
@@ -87,6 +118,8 @@ function drawTowerBody(ctx, type, o, now) {
   ctx.save();
   if (d.trap) {
     paintTrap(ctx, type, o, t);
+  } else if (d.field) {
+    paintFieldBody(ctx, type, o, t);
   } else if (type === 'wall') {
     roundRect(ctx, -19, -19, 38, 38, 3);
     ctx.fillStyle = '#1a2335'; ctx.fill();
@@ -329,6 +362,19 @@ function paintEnemyVector(ctx, type, def, r, now, phase, flashWhite) {
       if (!flashWhite) {
         ctx.stroke();
         ctx.fillStyle = c; ctx.beginPath(); ctx.arc(0, 0, 3, 0, TAU); ctx.fill();
+      }
+      break;
+    }
+    case 'demolisher': {
+      // 攻城爆破兽：橙红八角爆破壳 + 危险三角标
+      ctx.fillStyle = flashWhite ? '#ffffff' : '#2e1105';
+      starPath(ctx, 8, r + 4, r * 0.78, Math.PI / 8); ctx.fill();
+      if (!flashWhite) {
+        ctx.lineWidth = 2.2; ctx.stroke();
+        ctx.fillStyle = '#ffb347';
+        ctx.beginPath(); ctx.moveTo(0, -6.5); ctx.lineTo(6.5, 5.5); ctx.lineTo(-6.5, 5.5); ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#2e1105'; ctx.fillRect(-1, -2.5, 2, 4.5); ctx.fillRect(-1, 2.8, 2, 1.8);
       }
       break;
     }
@@ -911,6 +957,7 @@ class Renderer {
     this.drawPortals(game, now);
     this.drawCore(game, now);
     this.drawAuras(game, now);
+    this.drawFields(game, now, k, ox, oy);
     this.drawTowers(game, now, k, ox, oy);
     this.drawBuildGhost(game, now);
     this.drawEnemies(game, now, k, ox, oy);
@@ -1035,6 +1082,77 @@ class Renderer {
     }
   }
 
+  // 地面元素区域：画在地面之上、怪物与建筑之下，怪物可直接从上面走过
+  fieldPatchSprite(type) {
+    return this.shapeSprite('field-' + type, 64, 64, c => {
+      const r = 24;
+      c.save();
+      // 不规则外轮廓，看起来像自然地表而不是规整圆圈
+      c.beginPath();
+      for (let i = 0; i < 16; i++) {
+        const a = (i * TAU) / 16, rr = r * (0.86 + 0.14 * Math.sin(i * 2.7 + 1));
+        if (i) c.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); else c.moveTo(Math.cos(a) * rr, Math.sin(a) * rr);
+      }
+      c.closePath();
+      if (type === 'lava') {
+        const g = c.createRadialGradient(0, 0, 2, 0, 0, r);
+        g.addColorStop(0, '#ffb347'); g.addColorStop(0.42, '#e6451e'); g.addColorStop(0.85, '#5e170b'); g.addColorStop(1, 'rgba(60,12,6,0.7)');
+        c.fillStyle = g; c.fill();
+        c.strokeStyle = 'rgba(255,110,50,0.55)'; c.lineWidth = 1.4; c.stroke();
+        c.strokeStyle = 'rgba(255,215,80,0.65)'; c.lineWidth = 1.3;
+        c.beginPath(); c.moveTo(-15, -3); c.quadraticCurveTo(-4, 4, 4, -5); c.lineTo(14, -2);
+        c.moveTo(-4, 14); c.lineTo(2, 3); c.stroke();
+      } else if (type === 'mire') {
+        const g = c.createRadialGradient(0, 0, 2, 0, 0, r);
+        g.addColorStop(0, 'rgba(30,120,88,0.85)'); g.addColorStop(0.7, 'rgba(16,74,58,0.88)'); g.addColorStop(1, 'rgba(12,48,38,0.55)');
+        c.fillStyle = g; c.fill();
+        c.strokeStyle = 'rgba(61,220,151,0.6)'; c.lineWidth = 1.4; c.stroke();
+        c.fillStyle = 'rgba(130,255,190,0.28)';
+        for (const [x, y, rr] of [[-8, -6, 4.5], [7, 5, 3.5], [-3, 10, 3], [9, -9, 2.8]]) { c.beginPath(); c.arc(x, y, rr, 0, TAU); c.fill(); }
+      } else {
+        c.fillStyle = 'rgba(24,58,18,0.85)'; c.fill();
+        c.strokeStyle = 'rgba(164,255,62,0.5)'; c.lineWidth = 1.2; c.stroke();
+        c.strokeStyle = 'rgba(164,255,62,0.62)'; c.lineWidth = 1.5;
+        for (let i = 0; i < 14; i++) {
+          const a = (i * TAU) / 14 + 0.15;
+          c.beginPath(); c.moveTo(Math.cos(a) * 3, Math.sin(a) * 3);
+          c.quadraticCurveTo(Math.cos(a + 0.3) * 12, Math.sin(a + 0.3) * 12, Math.cos(a) * (17 + (i % 3) * 2), Math.sin(a) * (17 + (i % 3) * 2)); c.stroke();
+        }
+        c.fillStyle = 'rgba(230,255,170,0.7)';
+        for (const [x, y] of [[-6, -4], [7, -2], [0, 7], [-8, 8], [5, 10]]) { c.beginPath(); c.arc(x, y, 2, 0, TAU); c.fill(); }
+      }
+      c.restore();
+    });
+  }
+
+  drawFields(game, now, k, ox, oy) {
+    const ctx = this.ctx;
+    let drawn = 0;
+    for (let i = 0; i < game.towers.length; i++) {
+      const t = game.towers[i];
+      if (t.dead || !t.def.field) continue;
+      const scale = Math.max(1, t.stats.range / 24);
+      this.drawShape(k, ox, oy, t.cx, t.cy, this.fieldPatchSprite(t.type), t.anim, 0.95, scale);
+      if (game.selected === t) {
+        this.drawRing(k, ox, oy, t.cx, t.cy, withAlpha(t.def.color, 0.85), t.stats.range + 4, 1.5, 1, now, [4, 4]);
+      }
+      // 轻量动态波纹：仅在画面对数不极端时绘制
+      if (drawn++ < 80) {
+        const wave = ((now * 0.9 + t.anim) % 1);
+        if (t.type === 'lava') {
+          this.drawRing(k, ox, oy, t.cx, t.cy, 'rgba(255,190,80,0.55)', 4 + wave * (t.stats.range - 4), 1.4, (1 - wave) * 0.7);
+        } else if (t.type === 'mire') {
+          const bx = t.cx + Math.cos(t.anim * 7 + i) * 8, by = t.cy + Math.sin(t.anim * 5 + i) * 7;
+          ctx.setTransform(k, 0, 0, k, ox + k * bx, oy + k * by);
+          ctx.globalAlpha = (1 - wave) * 0.6; ctx.strokeStyle = '#7fffc4'; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.arc(0, 0, 1.5 + wave * 3, 0, TAU); ctx.stroke(); ctx.globalAlpha = 1;
+        }
+      }
+    }
+    ctx.setTransform(k, 0, 0, k, ox, oy);
+    ctx.globalAlpha = 1;
+  }
+
   drawTowers(game, now, k, ox, oy) {
     const ctx = this.ctx;
     const sel = game.selected;
@@ -1054,7 +1172,7 @@ class Renderer {
     // 1. 2× 离屏精灵直接矩阵绘制（零 save/restore、零 roundRect/arcTo 矢量重绘）
     for (let i = 0; i < ts.length; i++) {
       const t = ts[i];
-      if (t.dead) continue;
+      if (t.dead || t.def.field) continue;
       if (t.def.trap) { this.drawTrap(ctx, game, t, now, k, ox, oy); continue; }
       if (t.type === 'wall') {
         const tx = ox + k * t.cx, ty = oy + k * t.cy;
@@ -1187,7 +1305,10 @@ class Renderer {
     ctx.globalAlpha = 1; ctx.strokeStyle = col; ctx.lineWidth = 1.5; ctx.strokeRect(gx * TILE + 1, gy * TILE + 1, TILE - 2, TILE - 2);
     const tx = ox + k * cx, ty = oy + k * cy;
     ctx.globalAlpha = 0.6;
-    if (def.trap) {
+    if (def.field) {
+      ctx.setTransform(k, 0, 0, k, tx, ty);
+      paintFieldBody(ctx, type, {}, 1.3);
+    } else if (def.trap) {
       ctx.setTransform(k, 0, 0, k, tx, ty);
       ctx.drawImage(this.trapBodySprite(type === 'bomb' ? 'bomb' : 'mineOn'), -28, -28, 56, 56);
     } else if (type === 'wall') {
@@ -1262,6 +1383,19 @@ class Renderer {
         ctx.globalAlpha = 0.4 + (0.5 + 0.5 * Math.sin(now * 14 + e.phase)) * 0.6;
         ctx.fillRect(-3, -3, 6, 6);
         ctx.globalAlpha = 1;
+      } else if (tp === 'demolisher') {
+        // 已拆引信显示绿色安全灯；未拆且引信激活时随剩余时间缩短闪烁红光；未进入范围亮琥珀色
+        if (e.fuseDefused) {
+          ctx.fillStyle = COLORS.lime;
+          ctx.beginPath(); ctx.arc(0, 0, 3.2, 0, TAU); ctx.fill();
+        } else {
+          const ratio = clamp(e.fuseTimer / (e.def.fuseTime || 8), 0, 1);
+          const blinkRate = e.fuseActive ? (6 + (1 - ratio) * 22) : 4;
+          ctx.fillStyle = e.fuseActive ? '#ff2a1a' : '#ffd23f';
+          ctx.globalAlpha = 0.45 + (0.5 + 0.5 * Math.sin(now * blinkRate + e.phase)) * 0.55;
+          ctx.beginPath(); ctx.arc(0, 0, 3.5, 0, TAU); ctx.fill();
+          ctx.globalAlpha = 1;
+        }
       } else if (tp === 'healer') {
         const c2 = Math.cos(now * 2), s2 = Math.sin(now * 2);
         ctx.setTransform(k * c2, k * s2, -k * s2, k * c2, ox + k * ex, oy + k * ey);
@@ -1269,6 +1403,21 @@ class Renderer {
         ctx.fillRect(-6, -1.2, 12, 2.4); ctx.fillRect(-1.2, -6, 2.4, 12);
       }
       if (e.slow > 0.05) this.drawRing(k, ox, oy, e.x, e.y, slowCol, e.r + 3, 1.5, 1);
+      if (e.burn > 0 || e.poison > 0 || e.corrode > 0) {
+        ctx.setTransform(k, 0, 0, k, ox + k * e.x, oy + k * e.y);
+        if (e.burn > 0) {
+          const s = (r + 10) * 2;
+          ctx.globalAlpha = 0.75; ctx.drawImage(this.glow('#ff6a1a'), -s / 2, -s / 2, s, s);
+          ctx.fillStyle = Math.sin(now * 22 + e.phase) > 0 ? '#ffb347' : '#ff5a2a';
+          ctx.fillRect(-3, -r - 6, 3, 5); ctx.fillRect(4, -r - 4, 3, 4);
+        }
+        if (e.poison > 0) {
+          this.drawRing(k, ox, oy, e.x, e.y, '#a4ff3e', e.r + 5, 1.6, 0.85, now * 2, [3, 4]);
+          ctx.setTransform(k, 0, 0, k, ox + k * e.x, oy + k * e.y);
+          ctx.fillStyle = '#c6ff5e'; ctx.beginPath(); ctx.arc(r * 0.6, r * 0.5, 2.2, 0, TAU); ctx.fill();
+        }
+        if (e.corrode > 0) this.drawRing(k, ox, oy, e.x, e.y, 'rgba(61,220,151,0.85)', e.r + 1.5, 1.5, 1);
+      }
       if (e.stun > 0) {
         const bolt = this.boltSprite(), by = e.y - r - 6;
         for (const dir of [-1, 1]) {
@@ -1295,7 +1444,24 @@ class Renderer {
     ctx.fillStyle = 'rgba(0,0,0,0.6)';
     for (let i = 0; i < buf.length; i++) {
       const e = buf[i];
-      if (e.dead || e.hp >= e.maxHp) continue;
+      if (e.dead) continue;
+      // 攻城爆破兽：头顶引信进度条（激活时亮橙色，满引信或倒计时中始终可见）
+      if (e.type === 'demolisher' && !e.fuseDefused && (e.fuseActive || e.fuseTimer < (e.def.fuseTime || 8))) {
+        const ratio = clamp(e.fuseTimer / (e.def.fuseTime || 8), 0, 1);
+        const bw = 28, bx = e.x - bw / 2, by = e.y - e.r - (e.elite ? 37 : 12);
+        ctx.fillStyle = 'rgba(0,0,0,0.75)';
+        ctx.fillRect(bx - 1, by - 1, bw + 2, 6);
+        ctx.fillStyle = ratio > 0.45 ? '#ff9a2a' : ratio > 0.2 ? '#ff5a1a' : '#ff1e3c';
+        ctx.fillRect(bx, by, bw * ratio, 4);
+        // 受击拆引信进度条（绿条在倒计时条下方）
+        const defRatio = clamp((e.fuseDmgTaken || 0) / (e.fuseNeedDmg || 110), 0, 1);
+        ctx.fillStyle = 'rgba(0,0,0,0.7)';
+        ctx.fillRect(bx - 1, by + 5, bw + 2, 4);
+        ctx.fillStyle = COLORS.lime;
+        ctx.fillRect(bx, by + 6, bw * defRatio, 2.2);
+        if (e.fuseActive) this.drawRing(k, ox, oy, ex, ey, 'rgba(255,106,26,0.85)', e.r + 7, 1.6, 0.9, now * 5, [4, 3]);
+      }
+      if (e.hp >= e.maxHp) continue;
       const w = Math.max(18, e.r * 2);
       ctx.fillRect(e.x - w / 2 - 1, e.y + e.r + 5, w + 2, 5);
     }

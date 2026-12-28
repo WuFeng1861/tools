@@ -1,0 +1,12 @@
+{
+  "name": "neon-bastion-auto-robot",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "霓虹堡垒无尽模式智能自动脚本（零外部依赖，Node 18+）",
+  "scripts": {
+    "start": "node robot.mjs",
+    "dry-run": "node robot.mjs --dry-run",
+    "sim": "node test-sim.mjs"
+  }
+}

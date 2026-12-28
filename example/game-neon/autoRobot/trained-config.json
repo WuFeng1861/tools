@@ -1,0 +1,51 @@
+{
+  "trainedAt": "2026-12-28T21:07:41.674Z",
+  "basedOnTuning": {
+    "changes": {
+      "shield": {
+        "cost": 250,
+        "shield": 100,
+        "regen": 2,
+        "range": 120
+      },
+      "rift": {
+        "pct.elite": 0.005,
+        "pct.boss": 0.002,
+        "pct.normal": 0.01,
+        "rate": 0.15,
+        "cost": 300
+      },
+      "graviton": {
+        "rate": 0.15,
+        "pull": 100,
+        "cost": 160
+      },
+      "emp": {
+        "rate": 0.2,
+        "stun": 1
+      },
+      "cryo": {
+        "cost": 80,
+        "slow": 0.3
+      }
+    },
+    "tierChanges": {},
+    "disabled": {
+      "execute": true
+    }
+  },
+  "bestName": "重特斯拉连锁(首轮领先)",
+  "bestParams": {
+    "upgradeSpendRatio": 0.65,
+    "typeMultipliers": {
+      "missile": 1.2,
+      "laser": 1.2
+    }
+  },
+  "summary": {
+    "state": "playing",
+    "wave": 198,
+    "coreHp": 97,
+    "heroLevel": 10
+  }
+}

@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>霓虹堡垒 NEON BASTION — 科幻英雄塔防</title>
-  <link rel="stylesheet" href="style.css?v=19" />
+  <link rel="stylesheet" href="style.css?v=22" />
 </head>
 <body>
   <div id="app">
@@ -27,7 +27,7 @@
             <div class="stat"><span class="stat-label">波次</span><span id="wave-text" class="stat-value">0 / 0</span></div>
             <div class="stat"><span class="stat-label">敌人</span><span id="enemy-text" class="stat-value">0</span></div>
           </div>
-          <div class="stat threat-stat hidden" id="threat-stat" title="威胁 · 无尽模式敌人强化倍率：血量封顶约 16 倍，移速与攻击随波次和时间提升并封顶"><span id="threat-text" class="stat-value">—</span></div>
+          <div class="stat threat-stat hidden" id="threat-stat" title="威胁 · 无尽模式敌人强化倍率：血量封顶约 64 倍，移速与攻击随波次和当局时间提升，但同样封顶"><span id="threat-text" class="stat-value">—</span></div>
         </div>
         <div class="fps-meter" id="fps-meter" title="游戏实时帧率 / 屏幕刷新率">
           <span>游戏 <b id="fps-game">--</b></span>
@@ -39,9 +39,9 @@
         <div class="energy"><span class="energy-icon"></span><span id="energy-text">0</span></div>
         <button id="btn-repair" class="btn btn-repair hidden" title="修复核心 (R)">修复核心</button>
         <button id="btn-next-wave" class="btn btn-wave" disabled>提前来袭</button>
-        <button id="btn-speed" class="btn" title="切换速度 (F)">速度 ×1</button>
+        <button id="btn-speed" class="btn" title="当前 1 倍速 · 点击或按 F 切换 ×1 / ×2 / ×5 / ×10">速度 ×1</button>
         <button id="btn-pause" class="btn" title="暂停 (P)">暂停</button>
-        <button id="btn-sound" class="btn" title="声音开关（音效与音乐）">声音</button>
+        <button id="btn-sound" class="btn" title="音效与音乐开关">声音</button>
         <button id="btn-menu" class="btn" title="返回关卡选择">菜单</button>
       </div>
     </header>
@@ -101,17 +101,18 @@
       <div id="build-slots"></div>
       <div class="bar-right">
         <button id="btn-hero-upgrade" class="btn btn-upgrade">升级英雄</button>
-        <div class="hint">WASD 移动 · 自瞄/左键射击 · 空格冲刺 · E 新星 · Q 自瞄 · 1-0 / Z C V B 建造 · U 升级 · X 出售 · N 下一波</div>
+        <div class="hint">WASD 移动 · 自瞄/左键射击 · 空格冲刺 · E 新星 · Q 自瞄 · 1-0 / Z C V B / G T Y 建造 · U 升级 · X 出售 · N 下一波</div>
       </div>
     </footer>
   </div>
 
-  <script src="js/config.js?v=19"></script>
-  <script src="js/utils.js?v=19"></script>
-  <script src="js/audio.js?v=19"></script>
-  <script src="js/entities.js?v=19"></script>
-  <script src="js/render.js?v=19"></script>
-  <script src="js/ui.js?v=19"></script>
-  <script src="js/game.js?v=19"></script>
+  <script src="js/config.js?v=22"></script>
+  <script src="js/utils.js?v=22"></script>
+  <script src="js/audio.js?v=22"></script>
+  <script src="js/entities.js?v=22"></script>
+  <script src="js/render.js?v=22"></script>
+  <script src="js/ui.js?v=22"></script>
+  <script src="js/game.js?v=22"></script>
+  <script src="js/api.js?v=2"></script>
 </body>
 </html>

@@ -1,0 +1,34 @@
+{
+  "changes": {
+    "shield": {
+      "cost": 250,
+      "shield": 100,
+      "regen": 2,
+      "range": 120
+    },
+    "rift": {
+      "pct.elite": 0.005,
+      "pct.boss": 0.002,
+      "pct.normal": 0.01,
+      "rate": 0.15,
+      "cost": 300
+    },
+    "graviton": {
+      "rate": 0.15,
+      "pull": 100,
+      "cost": 160
+    },
+    "emp": {
+      "rate": 0.2,
+      "stun": 1
+    },
+    "cryo": {
+      "cost": 80,
+      "slow": 0.3
+    }
+  },
+  "tierChanges": {},
+  "disabled": {
+    "execute": true
+  }
+}
