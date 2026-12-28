@@ -1,0 +1,9 @@
+{
+  "id": "openssh-auth-check",
+  "name": "服务器漏洞检测",
+  "version": "4.0.0",
+  "description": "48 个 CVE，先自动采集版本、缺失再引导；年份分类、流程日志、人工修复与复测",
+  "main": "app.js",
+  "html": "index.html",
+  "port": 0
+}

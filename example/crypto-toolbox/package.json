@@ -1,0 +1,15 @@
+{
+  "name": "crypto-toolbox",
+  "version": "1.0.0",
+  "private": true,
+  "description": "零第三方依赖的加解密、摘要、编码与进制换算工具箱",
+  "main": "app.js",
+  "scripts": {
+    "start": "node app.js",
+    "test": "node --test test/*.test.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {}
+}

@@ -1,0 +1,10 @@
+{
+  "id": "crypto-toolbox",
+  "name": "加解密与进制工具箱",
+  "version": "1.0.0",
+  "description": "支持 MD5/SHA 系列/SM3/HMAC、AES/SM4/3DES/DES/RC4/ChaCha20、RSA/ECC/Ed25519、Base64 等编码、2~62 进制换算与位运算",
+  "icon": "🔐",
+  "main": "app.js",
+  "html": "index.html",
+  "port": 0
+}

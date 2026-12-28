@@ -1,0 +1,63 @@
+{
+  "schemaVersion": 1,
+  "version": "1.0.0",
+  "platforms": [
+    "any"
+  ],
+  "id": "tls-certificate-health",
+  "name": "TLS 证书有效性",
+  "severity": "medium",
+  "category": "configuration",
+  "description": "检查指定 Web 端口的 TLS 证书期限、主机名匹配和本机信任链。无登录、无凭据、无远端修改。",
+  "driver": "tls-certificate",
+  "flow": [
+    "连接 Web TLS 端口并发送 SNI",
+    "读取证书与本机验证结果",
+    "检查有效期和剩余天数",
+    "区分过期、名称不匹配、信任问题和正常结果"
+  ],
+  "options": {
+    "warningDays": 30
+  },
+  "limitations": [
+    "信任结果取决于运行工具的 Node.js CA 配置，企业私有 CA 可能需要人工核对。",
+    "证书可能由 CDN 或代理提供，结果对应此连接路径。",
+    "未检查所有 TLS 协议、密码套件和完整 TLS 漏洞集合；证书正常不代表服务整体安全。"
+  ],
+  "sources": [
+    "https://nodejs.org/api/tls.html"
+  ],
+  "remediation": {
+    "summary": "确认实际终止 TLS 的服务，为正确域名续签证书并部署完整链。",
+    "linux": [
+      {
+        "title": "核对证书与域名",
+        "detail": "在证书管理平台检查到期时间、SAN 域名及中间证书。使用实际域名连接，避免将仅含域名的证书误用于 IP。"
+      },
+      {
+        "title": "部署与校验",
+        "detail": "按 Nginx/Apache/代理的实际配置更新证书及完整链，先备份配置和证书引用，再校验并按部署方式重载。以下是 Nginx 的语法检查示例。",
+        "command": "sudo nginx -t"
+      },
+      {
+        "title": "回滚",
+        "detail": "若业务异常，恢复备份的证书引用与配置，重新校验后按原部署流程重载；不要公开私钥。"
+      }
+    ],
+    "windows": [
+      {
+        "title": "IIS 部署证书",
+        "detail": "在 IIS 管理器的服务器证书中导入有效证书，并在站点 HTTPS 绑定中选择对应域名与证书；记录原绑定用于回滚。"
+      },
+      {
+        "title": "检查代理或其他服务",
+        "detail": "如果 TLS 由负载均衡器、Nginx 或 CDN 提供，应修改该入口的证书，而非仅修改 IIS。"
+      }
+    ],
+    "risks": [
+      "证书和绑定变更可能影响 HTTPS，先备份并检查域名覆盖。",
+      "信任链错误应核对企业 CA，不应通过关闭证书校验来修复。"
+    ],
+    "verification": "使用实际域名重新运行此方案，并从业务客户端验证证书链、域名与访问。"
+  }
+}

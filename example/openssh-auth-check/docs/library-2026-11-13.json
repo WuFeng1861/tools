@@ -1,0 +1,856 @@
+{
+  "cutoff": "2026-11-13",
+  "methodology": "按 2026-11-13 前可核验厂商/CNA 公开资料优先选取近期服务器漏洞，共 10 个远程代码执行类、20 个其他漏洞；当前选集公开日期为 2026-10-28 至 2026-11-11。不是全球按日期排序的穷尽最新列表。",
+  "records": [
+    {
+      "cve": "CVE-2026-119618",
+      "product": "Apache HTTP Server mod_http2",
+      "vendor": "Apache Software Foundation",
+      "firstPublished": "2026-11-11",
+      "group": "rce",
+      "impact": "Critical mod_http2 synchronization flaw in assign_headers() that can lead to heap corruption and RCE.",
+      "requiresAuthentication": null,
+      "rootClaim": false,
+      "affectedText": "Apache HTTP Server 2.4.55 through 2.4.70; standalone mod_h2 2.0.8 through 2.0.42.",
+      "fixedText": "Apache HTTP Server 2.4.71; no fixed standalone mod_h2 release is named in the primary record.",
+      "prerequisites": "The primary Apache record does not establish whether authentication is required or identify a complete configuration prerequisite.",
+      "sources": [
+        "https://httpd.apache.org/security/vulnerabilities_24.html",
+        "https://www.cve.org/CVERecord?id=CVE-2026-119618"
+      ],
+      "name": "Apache HTTP/2 内存破坏与代码执行",
+      "impactCategory": "远程代码执行",
+      "ranges": [
+        {
+          "from": "2.4.55",
+          "fixed": "2.4.71"
+        }
+      ],
+      "rangesComplete": false
+    },
+    {
+      "cve": "CVE-2026-12062",
+      "product": "ManageEngine ADAudit Plus",
+      "vendor": "Zoho Corporation",
+      "firstPublished": "2026-11-11",
+      "group": "other",
+      "impact": "Authenticated SQL injection in the ADAudit Plus Reports API; CVSS 8.8 High.",
+      "requiresAuthentication": true,
+      "rootClaim": false,
+      "affectedText": "Versions below build 8703.",
+      "fixedText": "Build 8703.",
+      "prerequisites": "An authenticated user must reach the Reports API.",
+      "sources": [
+        "https://www.cve.org/CVERecord?id=CVE-2026-12062",
+        "https://www.manageengine.com/products/active-directory-audit/cve-2026-12062.html"
+      ],
+      "name": "ADAudit Plus Reports API SQL 注入",
+      "impactCategory": "SQL 注入",
+      "ranges": [
+        {
+          "from": "0",
+          "fixed": "8703"
+        }
+      ],
+      "rangesComplete": false
+    },
+    {
+      "cve": "CVE-2026-126612",
+      "product": "hMailServer Windows installer",
+      "vendor": "Progressive Robot Ltd",
+      "firstPublished": "2026-11-11",
+      "group": "other",
+      "impact": "Improper link resolution allows a local authenticated user to cause installation or service execution through a controlled junction, symbolic link, or mount point.",
+      "requiresAuthentication": true,
+      "rootClaim": true,
+      "affectedText": "6.0.0 through 6.3.7.",
+      "fixedText": "6.3.8 release is referenced as the remediation release.",
+      "prerequisites": "Windows installer path must pass through a user-controlled or universally modifiable link; default installation under Program Files is not affected.",
+      "sources": [
+        "https://www.cve.org/CVERecord?id=CVE-2026-126612",
+        "https://gitlab.com/hmailserver/hmailserver/-/releases/v6.3.8"
+      ],
+      "name": "hMailServer Windows 安装路径本地提权",
+      "impactCategory": "本地权限 / 安装安全",
+      "ranges": [
+        {
+          "from": "6.0.0",
+          "fixed": "6.3.8"
+        }
+      ],
+      "rangesComplete": false
+    },
+    {
+      "cve": "CVE-2026-126615",
+      "product": "hMailServer",
+      "vendor": "Progressive Robot Ltd",
+      "firstPublished": "2026-11-11",
+      "group": "other",
+      "impact": "Authentication bypass by alternate account-name representations allows remote unauthenticated password-guessing beyond lockout thresholds and login to accounts held for review.",
+      "requiresAuthentication": false,
+      "rootClaim": false,
+      "affectedText": "6.2.22-pre2 through 6.3.7.",
+      "fixedText": "6.3.8 release is referenced as the remediation release.",
+      "prerequisites": "The database comparison must treat alternate spellings as the same account while lockout and compromised-account holds use the client-supplied spelling.",
+      "sources": [
+        "https://www.cve.org/CVERecord?id=CVE-2026-126615",
+        "https://gitlab.com/hmailserver/hmailserver/-/releases/v6.3.8"
+      ],
+      "name": "hMailServer 账号锁定保护绕过",
+      "impactCategory": "认证 / 授权绕过",
+      "ranges": [
+        {
+          "from": "6.2.22",
+          "fixed": "6.3.8"
+        }
+      ],
+      "rangesComplete": false
+    },
+    {
+      "cve": "CVE-2026-96414",
+      "product": "Octopus Server",
+      "vendor": "Octopus Deploy",
+      "firstPublished": "2026-11-11",
+      "group": "other",
+      "impact": "Authentication-cookie forgery and permission-validation errors can elevate a user to Administrator; CVSS 8.7 High.",
+      "requiresAuthentication": true,
+      "rootClaim": false,
+      "affectedText": "2022.1.3143 through before 2026.2.13487; 2026.3.0 through before 2026.3.15875. The primary CNA record marks these ranges as affected.",
+      "fixedText": "2026.2.13487 and 2026.3.15875, as applicable; Octopus states that 2026.3.15875 or later is not affected.",
+      "prerequisites": "A user with the relevant permissions must be able to view users or audit events; guest access can increase severity.",
+      "sources": [
+        "https://www.cve.org/CVERecord?id=CVE-2026-96414",
+        "https://advisories.octopus.com/post/2026/sa2026-19"
+      ],
+      "name": "Octopus Server 认证 Cookie 完整性问题",
+      "impactCategory": "认证 / 授权绕过",
+      "ranges": [
+        {
+          "from": "2022.1.3143",
+          "fixed": "2026.2.13487"
+        },
+        {
+          "from": "2026.3.0",
+          "fixed": "2026.3.15875"
+        }
+      ],
+      "rangesComplete": false
+    },
+    {
+      "cve": "CVE-2026-109455",
+      "product": "SharePoint Server Subscription Edition",
+      "name": "SharePoint 授权检查信息泄露",
+      "impactCategory": "信息泄露",
+      "requiresAuthentication": true,
+      "affectedText": "SharePoint Server Subscription Edition: 16.0.0 through before 16.0.20326.20278.",
+      "fixedText": "安装适用的 2026 年 11 月 SharePoint 安全更新，达到 16.0.20326.20278，并完成厂商要求的配置步骤。",
+      "prerequisites": "需要认证用户和对应 SharePoint 网络访问；不能把匿名可访问性当作已验证信息泄露。",
+      "ranges": [
+        {
+          "from": "16.0.0",
+          "fixed": "16.0.20326.20278"
+        }
+      ],
+      "vendor": "Microsoft",
+      "firstPublished": "2026-11-10",
+      "group": "other",
+      "rootClaim": false,
+      "impact": "信息泄露",
+      "rangesComplete": false,
+      "sources": [
+        "https://www.cve.org/CVERecord?id=CVE-2026-109455",
+        "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-109455"
+      ]
+    },
+    {
+      "cve": "CVE-2026-109464",
+      "product": "SharePoint Server Subscription Edition",
+      "vendor": "Microsoft",
+      "firstPublished": "2026-11-10",
+      "group": "rce",
+      "impact": "Deserialization of untrusted data permits an authorized attacker to execute code over a network; CVSS 8.8 High.",
+      "requiresAuthentication": true,
+      "rootClaim": false,
+      "affectedText": "Version 16.0.0 through before 16.0.20326.20278.",
+      "fixedText": "16.0.20326.20278.",
+      "prerequisites": "An authorized attacker is required; the record does not claim root execution.",
+      "sources": [
+        "https://www.cve.org/CVERecord?id=CVE-2026-109464",
+        "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-109464"
+      ],
+      "name": "SharePoint Server 反序列化代码执行",
+      "impactCategory": "远程代码执行",
+      "ranges": [
+        {
+          "from": "16.0.0",
+          "fixed": "16.0.20326.20278"
+        }
+      ],
+      "rangesComplete": false
+    },
+    {
+      "cve": "CVE-2026-109467",
+      "product": "Azure DevOps Server 2025",
+      "vendor": "Microsoft",
+      "firstPublished": "2026-11-10",
+      "group": "rce",
+      "impact": "Improper authentication allows an authorized attacker to execute code over a network; CVSS 9.9 Critical.",
+      "requiresAuthentication": true,
+      "rootClaim": false,
+      "affectedText": "Azure DevOps Server 2025 version 1.0.0.0 through before Patch 9; the cloud Azure DevOps product is also listed with an incomplete custom range.",
+      "fixedText": "Patch 9 for Azure DevOps Server 2025; a cloud-service fixed version is not stated in the CVE record.",
+      "prerequisites": "Low-privilege authorization is required; exact deployment conditions beyond the CVE description are not established.",
+      "sources": [
+        "https://www.cve.org/CVERecord?id=CVE-2026-109467",
+        "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-109467"
+      ],
+      "name": "Azure DevOps Server 远程代码执行",
+      "impactCategory": "远程代码执行",
+      "ranges": [],
+      "rangesComplete": false
+    },
+    {
+      "cve": "CVE-2026-116934",
+      "product": "SQL Server 2017 / 2019 / 2022 / 2025",
+      "name": "SQL Server 指针处理权限提升",
+      "impactCategory": "数据库权限提升",
+      "requiresAuthentication": true,
+      "affectedText": "CNA 所列分支：2017 CU31 14.0.3006.16–<14.0.3570.2；2019 GDR 15.0.0–<15.0.2210.4、CU32 15.0.4003.23–<15.0.4510.2；2022 GDR 16.0.0–<16.0.1220.3、CU27 16.0.4003.1–<16.0.4315.2；2025 CU10 17.0.4006.0–<17.0.5045.3、GDR 17.0.1050.2–<17.0.1155.3。",
+      "fixedText": "按实际 GDR / CU 分支安装 2026 年 11 月安全更新：14.0.3570.2、15.0.2210.4 / 15.0.4510.2、16.0.1220.3 / 16.0.4315.2、17.0.1155.3 / 17.0.5045.3。不能跨服务分支盲目选择包。",
+      "prerequisites": "需要已认证 SQL 用户及相关数据库操作权限；按微软公告核对具体功能条件。",
+      "ranges": [
+        {
+          "from": "14.0.3006.16",
+          "fixed": "14.0.3570.2"
+        },
+        {
+          "from": "15.0.0",
+          "fixed": "15.0.2210.4"
+        },
+        {
+          "from": "15.0.4003.23",
+          "fixed": "15.0.4510.2"
+        },
+        {
+          "from": "16.0.0",
+          "fixed": "16.0.1220.3"
+        },
+        {
+          "from": "16.0.4003.1",
+          "fixed": "16.0.4315.2"
+        },
+        {
+          "from": "17.0.4006.0",
+          "fixed": "17.0.5045.3"
+        },
+        {
+          "from": "17.0.1050.2",
+          "fixed": "17.0.1155.3"
+        }
+      ],
+      "vendor": "Microsoft",
+      "firstPublished": "2026-11-10",
+      "group": "other",
+      "rootClaim": false,
+      "impact": "数据库权限提升",
+      "rangesComplete": false,
+      "sources": [
+        "https://www.cve.org/CVERecord?id=CVE-2026-116934",
+        "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-116934"
+      ]
+    },
+    {
+      "cve": "CVE-2026-116935",
+      "product": "SQL Server 2017 / 2019 / 2022 / 2025",
+      "name": "SQL Server 缓冲区越界读取信息泄露",
+      "impactCategory": "信息泄露",
+      "requiresAuthentication": true,
+      "affectedText": "与本 CVE 的微软 CNA 产品表逐项核对：2017 CU31 <14.0.3570.2；2019 GDR <15.0.2210.4、CU32 <15.0.4510.2；2022 GDR <16.0.1220.3、CU27 <16.0.4315.2；2025 CU10 <17.0.5045.3、GDR <17.0.1155.3。只适用于相应受影响分支。",
+      "fixedText": "按实际 GDR / CU 分支安装微软 2026 年 11 月 SQL Server 安全更新；修复构建为对应 14.0.3570.2、15.0.2210.4 / 15.0.4510.2、16.0.1220.3 / 16.0.4315.2、17.0.1155.3 / 17.0.5045.3。",
+      "prerequisites": "需要已认证 SQL 用户；功能与权限条件以本 CVE 公告为准。",
+      "ranges": [
+        {
+          "from": "14.0.3006.16",
+          "fixed": "14.0.3570.2"
+        },
+        {
+          "from": "15.0.0",
+          "fixed": "15.0.2210.4"
+        },
+        {
+          "from": "15.0.4003.23",
+          "fixed": "15.0.4510.2"
+        },
+        {
+          "from": "16.0.0",
+          "fixed": "16.0.1220.3"
+        },
+        {
+          "from": "16.0.4003.1",
+          "fixed": "16.0.4315.2"
+        },
+        {
+          "from": "17.0.4006.0",
+          "fixed": "17.0.5045.3"
+        },
+        {
+          "from": "17.0.1050.2",
+          "fixed": "17.0.1155.3"
+        }
+      ],
+      "vendor": "Microsoft",
+      "firstPublished": "2026-11-10",
+      "group": "other",
+      "rootClaim": false,
+      "impact": "信息泄露",
+      "rangesComplete": false,
+      "sources": [
+        "https://www.cve.org/CVERecord?id=CVE-2026-116935",
+        "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-116935"
+      ]
+    },
+    {
+      "cve": "CVE-2026-118149",
+      "product": "Exchange Server Subscription Edition RTM",
+      "vendor": "Microsoft",
+      "firstPublished": "2026-11-10",
+      "group": "rce",
+      "impact": "Remote code execution caused by improper control of code generation; CVSS 8.8 High.",
+      "requiresAuthentication": true,
+      "rootClaim": false,
+      "affectedText": "Version 15.02.0.0 through before 15.02.2562.057.",
+      "fixedText": "15.02.2562.057.",
+      "prerequisites": "An authorized attacker is required; the primary CVE record does not claim root execution.",
+      "sources": [
+        "https://www.cve.org/CVERecord?id=CVE-2026-118149",
+        "https://support.microsoft.com/en-us/servicing/exchange/server/update/2026/5133453"
+      ],
+      "name": "Exchange Server 代码注入",
+      "impactCategory": "远程代码执行",
+      "ranges": [
+        {
+          "from": "15.2.0.0",
+          "fixed": "15.2.2562.57"
+        }
+      ],
+      "rangesComplete": false
+    },
+    {
+      "cve": "CVE-2026-118153",
+      "product": "Exchange Server Subscription Edition RTM",
+      "name": "Exchange Server 算法复杂度拒绝服务",
+      "impactCategory": "拒绝服务",
+      "requiresAuthentication": false,
+      "affectedText": "Exchange Server Subscription Edition RTM: 15.02.0.0 through before 15.02.2562.057.",
+      "fixedText": "安装 2026 年 11 月 Exchange 安全更新，达到 15.02.2562.057，并核对 SU 安装成功及实际 ExSetup.exe 版本。",
+      "prerequisites": "目标为对应 Exchange Server Subscription Edition RTM 且攻击者可经网络访问受影响服务；无需认证。",
+      "ranges": [
+        {
+          "from": "15.2.0.0",
+          "fixed": "15.2.2562.57"
+        }
+      ],
+      "vendor": "Microsoft",
+      "firstPublished": "2026-11-10",
+      "group": "other",
+      "rootClaim": false,
+      "impact": "拒绝服务",
+      "rangesComplete": false,
+      "sources": [
+        "https://www.cve.org/CVERecord?id=CVE-2026-118153",
+        "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-118153"
+      ]
+    },
+    {
+      "cve": "CVE-2026-118207",
+      "product": "Exchange Server Subscription Edition RTM",
+      "vendor": "Microsoft",
+      "firstPublished": "2026-11-10",
+      "group": "rce",
+      "impact": "Remote code execution caused by improper input validation; CVSS 8.8 High.",
+      "requiresAuthentication": true,
+      "rootClaim": false,
+      "affectedText": "Version 15.02.0.0 through before 15.02.2562.057.",
+      "fixedText": "15.02.2562.057, delivered by the November 2026 Exchange security update.",
+      "prerequisites": "An authorized attacker with low privileges can execute code over the network.",
+      "sources": [
+        "https://www.cve.org/CVERecord?id=CVE-2026-118207",
+        "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-118207"
+      ],
+      "name": "Exchange Server 输入校验代码执行",
+      "impactCategory": "远程代码执行",
+      "ranges": [
+        {
+          "from": "15.2.0.0",
+          "fixed": "15.2.2562.57"
+        }
+      ],
+      "rangesComplete": false
+    },
+    {
+      "cve": "CVE-2026-126187",
+      "product": "React Server Components transport packages",
+      "vendor": "React/GitHub",
+      "firstPublished": "2026-11-10",
+      "group": "rce",
+      "impact": "Unauthenticated remote code execution in react-server-dom-webpack, react-server-dom-parcel, and react-server-dom-turbopack when used by frameworks or bundlers supporting React Server Components.",
+      "requiresAuthentication": false,
+      "rootClaim": false,
+      "affectedText": "19.0.0 through 19.0.8; 19.1.0 through 19.1.9; 19.2.0 through 19.2.8; 19.3.0.",
+      "fixedText": "19.0.9, 19.1.10, 19.2.9, and 19.3.1.",
+      "prerequisites": "A server deployment must use React Server Components through a supported framework, bundler, or bundler plugin; browser-only applications are excluded.",
+      "sources": [
+        "https://www.cve.org/CVERecord?id=CVE-2026-126187"
+      ],
+      "name": "React Server Components 远程代码执行",
+      "impactCategory": "远程代码执行",
+      "ranges": [
+        {
+          "from": "19.0.0",
+          "fixed": "19.0.9"
+        },
+        {
+          "from": "19.1.0",
+          "fixed": "19.1.10"
+        },
+        {
+          "from": "19.2.0",
+          "fixed": "19.2.9"
+        },
+        {
+          "from": "19.3.0",
+          "fixed": "19.3.1"
+        }
+      ],
+      "rangesComplete": false
+    },
+    {
+      "cve": "CVE-2026-67375",
+      "product": "SQL Server 2025 GDR",
+      "name": "SQL Server 2025 栈溢出权限提升",
+      "impactCategory": "数据库权限提升",
+      "requiresAuthentication": true,
+      "affectedText": "SQL Server 2025 GDR: 17.0.1050.2 through before 17.0.1155.3.",
+      "fixedText": "在对应 SQL Server 2025 GDR 分支安装修复至 17.0.1155.3。微软 FAQ 描述可能提升至 SYSTEM，但本工具不验证此权限。",
+      "prerequisites": "需要已认证 SQL 用户与明确权限；不应将 SQL sysadmin 或 Windows SYSTEM 与 Linux root 混同。",
+      "ranges": [
+        {
+          "from": "17.0.1050.2",
+          "fixed": "17.0.1155.3"
+        }
+      ],
+      "vendor": "Microsoft",
+      "firstPublished": "2026-11-10",
+      "group": "other",
+      "rootClaim": false,
+      "impact": "数据库权限提升",
+      "rangesComplete": false,
+      "sources": [
+        "https://www.cve.org/CVERecord?id=CVE-2026-67375",
+        "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-67375"
+      ]
+    },
+    {
+      "cve": "CVE-2026-19868",
+      "product": "SonicOS Gen7 and Gen8",
+      "vendor": "SonicWall",
+      "firstPublished": "2026-11-06",
+      "group": "other",
+      "impact": "A user authenticated through an alternate method may bypass SAML authentication controls and SAML-enforced MFA.",
+      "requiresAuthentication": true,
+      "rootClaim": false,
+      "affectedText": "Gen7 version 7.3.3-7015 and older; Gen8 version 8.2.2-8015 and older.",
+      "fixedText": "Gen7 更新到 7.3.4-7013 或后续适用修复版本；Gen8 更新到 8.2.3-8015 或后续适用修复版本，并按公告核对 SAML 与备用认证配置。",
+      "prerequisites": "Valid credentials for an alternate authentication method, SSLVPN using SAML, and the affected SonicOS platform.",
+      "sources": [
+        "https://www.cve.org/CVERecord?id=CVE-2026-19868",
+        "https://psirt.global.sonicwall.com/vuln-detail/SNWLID-2026-0014"
+      ],
+      "name": "SonicOS SSLVPN SAML / MFA 绕过",
+      "impactCategory": "认证 / 授权绕过",
+      "ranges": [],
+      "rangesComplete": false
+    },
+    {
+      "cve": "CVE-2026-116779",
+      "product": "FreeSWITCH",
+      "vendor": "SignalWire",
+      "firstPublished": "2026-11-05",
+      "group": "rce",
+      "impact": "Inbound SIP MESSAGE handling can select the api chat protocol and execute FreeSWITCH API commands, including OS command sinks, with daemon privileges.",
+      "requiresAuthentication": true,
+      "rootClaim": false,
+      "affectedText": "All versions before 1.11.3.",
+      "fixedText": "1.11.3.",
+      "prerequisites": "Inbound chat must be enabled and the SIP MESSAGE must be accepted; an authenticated profile account is normally sufficient, while stock directory users without password material may remove that barrier in affected configurations.",
+      "sources": [
+        "https://www.cve.org/CVERecord?id=CVE-2026-116779"
+      ],
+      "name": "FreeSWITCH 入站消息代码执行",
+      "impactCategory": "远程代码执行",
+      "ranges": [
+        {
+          "from": "0",
+          "fixed": "1.11.3"
+        }
+      ],
+      "rangesComplete": false
+    },
+    {
+      "cve": "CVE-2026-123158",
+      "product": "OpenSSH",
+      "vendor": "OpenBSD",
+      "firstPublished": "2026-11-05",
+      "group": "other",
+      "impact": "Password-authentication bypass on Linux systems using musl libc without PAM; CVSS 8.1 High.",
+      "requiresAuthentication": false,
+      "rootClaim": false,
+      "affectedText": "OpenSSH before 10.6p2 on Linux with musl libc and no PAM.",
+      "fixedText": "10.6p2.",
+      "prerequisites": "Linux, musl libc, PAM disabled, and password logins enabled.",
+      "sources": [
+        "https://www.cve.org/CVERecord?id=CVE-2026-123158",
+        "https://www.ncsc.govt.nz/alerts/cve-2026-123158-affecting-openssh/"
+      ],
+      "name": "OpenSSH 长密码认证绕过",
+      "impactCategory": "认证 / 授权绕过",
+      "ranges": [],
+      "rangesComplete": false
+    },
+    {
+      "cve": "CVE-2026-73095",
+      "product": "Apache Juneau",
+      "vendor": "Apache Software Foundation",
+      "firstPublished": "2026-11-05",
+      "group": "other",
+      "impact": "Unauthenticated parser and REST-request unbounded allocation can cause OutOfMemoryError and denial of service; CVSS 8.7 High.",
+      "requiresAuthentication": false,
+      "rootClaim": false,
+      "affectedText": "Through version 9.2.0.",
+      "fixedText": "9.2.1.",
+      "prerequisites": "The MessagePack parser is enabled by default in the REST server; related multipart and request-reader paths are also implicated.",
+      "sources": [
+        "https://www.cve.org/CVERecord?id=CVE-2026-73095"
+      ],
+      "name": "Apache Juneau 解析器内存耗尽",
+      "impactCategory": "拒绝服务",
+      "ranges": [
+        {
+          "from": "0",
+          "fixed": "9.2.1"
+        }
+      ],
+      "rangesComplete": false
+    },
+    {
+      "cve": "CVE-2026-102895",
+      "product": "GPUStack",
+      "vendor": "GPUStack",
+      "firstPublished": "2026-11-04",
+      "group": "other",
+      "impact": "Authentication bypass grants unauthenticated administrative access, including secret disclosure and code-execution capability through an inference-backend API.",
+      "requiresAuthentication": false,
+      "rootClaim": false,
+      "affectedText": "All versions before 2.2.0.",
+      "fixedText": "2.2.0.",
+      "prerequisites": "The vulnerable default force_auth_localhost behavior and a request that can appear to originate from loopback through a proxy peer or X-GPUStack-Real-IP are required.",
+      "sources": [
+        "https://www.cve.org/CVERecord?id=CVE-2026-102895"
+      ],
+      "name": "GPUStack 本地信任认证绕过",
+      "impactCategory": "信息泄露",
+      "ranges": [
+        {
+          "from": "0",
+          "fixed": "2.2.0"
+        }
+      ],
+      "rangesComplete": false
+    },
+    {
+      "cve": "CVE-2026-76506",
+      "product": "Cisco UCS Central Software",
+      "vendor": "Cisco Systems",
+      "firstPublished": "2026-11-04",
+      "group": "rce",
+      "impact": "Authenticated remote code execution or information disclosure through insufficient validation of HTTP request input; CVSS 7.6 High.",
+      "requiresAuthentication": true,
+      "rootClaim": false,
+      "affectedText": "The primary CVE record does not provide a complete affected-version range.",
+      "fixedText": "按 Cisco UCS Central 官方公告的软件发布表安装修复；2.0(1a)–2.0(1w)、2.1(1a)–2.1(2b) 为 CNA 列举的受影响版本。复杂括号版本不自动排序。",
+      "prerequisites": "Valid user credentials and access to the affected web-based management interface are required.",
+      "sources": [
+        "https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-cucs-rce-LzHSFRDQ",
+        "https://www.cve.org/CVERecord?id=CVE-2026-76506"
+      ],
+      "name": "Cisco UCS Central 远程代码执行",
+      "impactCategory": "远程代码执行",
+      "ranges": [],
+      "rangesComplete": false
+    },
+    {
+      "cve": "CVE-2026-111560",
+      "product": "Multiple Barracuda appliances",
+      "vendor": "Barracuda Networks",
+      "firstPublished": "2026-11-02",
+      "group": "rce",
+      "impact": "Authenticated administrator command injection in the timezone configuration can execute OS commands with root privileges; the official record also states that it can be chained with CVE-2026-116606.",
+      "requiresAuthentication": true,
+      "rootClaim": true,
+      "affectedText": "ESG through 9.4.0.27; ADC through 6.4.0; WAF through 11.0.1; WSG through 16.1.100.100; BMA and WCC are named by the advisory but their exact ranges are not established in the CVE record.",
+      "fixedText": "按具体产品确认厂商安全补丁 ID 与安装状态，不能只按统一固件号判定。ESG 公告列出 BNSF-40425（9.4.017+）与 BNSF-40430（更早版本）；其他产品使用各自补丁表。",
+      "prerequisites": "Administrative access is required for the direct command-injection flaw; the advisory describes chaining with the separate ESG authentication bypass.",
+      "sources": [
+        "https://www.cve.org/CVERecord?id=CVE-2026-111560",
+        "https://trust.barracuda.com/security/pre-authentication-authorization-bypass-command-injection"
+      ],
+      "name": "Barracuda 管理接口命令注入",
+      "impactCategory": "远程代码执行",
+      "ranges": [],
+      "rangesComplete": false
+    },
+    {
+      "cve": "CVE-2026-116606",
+      "product": "Barracuda Email Security Gateway",
+      "vendor": "Barracuda Networks",
+      "firstPublished": "2026-11-02",
+      "group": "other",
+      "impact": "Unauthenticated remote authentication bypass permits configuration-import and unauthorized global-configuration modification; CVSS 9.3 Critical.",
+      "requiresAuthentication": false,
+      "rootClaim": false,
+      "affectedText": "All versions before 9.4.0.030.",
+      "fixedText": "按 Barracuda 官方公告确认 ESG 安全补丁状态。公告列出 BNSF-40425（9.4.017+）与 BNSF-40430（更早版本）；CNA 记录使用 9.4.0.030 修复边界，实际应同时核对补丁与厂商当前指引。",
+      "prerequisites": "The attacker must reach the ESG administrative interface; valid credentials are not required.",
+      "sources": [
+        "https://www.cve.org/CVERecord?id=CVE-2026-116606",
+        "https://trust.barracuda.com/security/pre-authentication-authorization-bypass-command-injection"
+      ],
+      "name": "Barracuda ESG 认证前授权绕过",
+      "impactCategory": "认证 / 授权绕过",
+      "ranges": [
+        {
+          "from": "0",
+          "fixed": "9.4.0.30"
+        }
+      ],
+      "rangesComplete": false
+    },
+    {
+      "cve": "CVE-2026-116366",
+      "product": "ClickHouse Server",
+      "vendor": "ClickHouse",
+      "firstPublished": "2026-10-30",
+      "group": "rce",
+      "impact": "Under certain conditions, an unauthenticated network-accessible user can execute arbitrary code on ClickHouse Server.",
+      "requiresAuthentication": false,
+      "rootClaim": false,
+      "affectedText": "ClickHouse 26.3 before 26.3.62.3-lts; 26.8 before 26.8.36.3-lts; 26.9 before 26.9.27.3-stable; 26.10 before 26.10.3.7-stable. ClickHouse Cloud ranges are separately listed in the primary record.",
+      "fixedText": "开源修复版本：26.3.62.3-lts、26.8.36.3-lts、26.9.27.3-stable、26.10.3.7-stable。厂商说明 ClickHouse Cloud 和 BYOC 已应用修复；自建实例仍需核对运行版本。",
+      "prerequisites": "Network access and the conditions described by ClickHouse are required; authentication is not required according to the CVE description.",
+      "sources": [
+        "https://clickhouse.com/docs/resources/changelogs/security-changelog",
+        "https://www.cve.org/CVERecord?id=CVE-2026-116366"
+      ],
+      "name": "ClickHouse Server 远程代码执行",
+      "impactCategory": "远程代码执行",
+      "ranges": [
+        {
+          "from": "26.3.0",
+          "fixed": "26.3.62.3"
+        },
+        {
+          "from": "26.8.0",
+          "fixed": "26.8.36.3"
+        },
+        {
+          "from": "26.9.0",
+          "fixed": "26.9.27.3"
+        },
+        {
+          "from": "26.10.0",
+          "fixed": "26.10.3.7"
+        }
+      ],
+      "rangesComplete": false
+    },
+    {
+      "cve": "CVE-2026-110952",
+      "product": "Apache Kafka broker",
+      "vendor": "Apache Software Foundation",
+      "firstPublished": "2026-10-28",
+      "group": "other",
+      "impact": "JWT issuer and audience claims are not enforced by default, potentially accepting a validly signed token from an unintended issuer or without an audience claim.",
+      "requiresAuthentication": false,
+      "rootClaim": false,
+      "affectedText": "Kafka 3.1.0 through before 4.4.0.",
+      "fixedText": "4.4.0; alternatively set sasl.oauthbearer.expected.issuer and sasl.oauthbearer.expected.audience.",
+      "prerequisites": "SASL/OAUTHBEARER with a JWKS-backed validator and missing issuer/audience expectations; exposure is mainly relevant to multi-issuer or shared-key deployments.",
+      "sources": [
+        "https://www.cve.org/CVERecord?id=CVE-2026-110952",
+        "https://kafka.apache.org/cve-list"
+      ],
+      "name": "Kafka JWT 签发者与受众校验不足",
+      "impactCategory": "认证 / 授权绕过",
+      "ranges": [
+        {
+          "from": "3.1.0",
+          "fixed": "4.4.0"
+        }
+      ],
+      "rangesComplete": false
+    },
+    {
+      "cve": "CVE-2026-110985",
+      "product": "Apache Kafka broker",
+      "vendor": "Apache Software Foundation",
+      "firstPublished": "2026-10-28",
+      "group": "other",
+      "impact": "When SASL/OAUTHBEARER is configured without a JWKS endpoint or custom verification resolver, the broker may accept structurally valid unsigned or unverified JWTs, enabling unauthorized cluster access.",
+      "requiresAuthentication": false,
+      "rootClaim": false,
+      "affectedText": "4.1.0 through 4.1.2; 4.2.0 through 4.2.1; 4.3.0.",
+      "fixedText": "4.2.2, 4.3.1, and 4.4.0; setting a JWKS endpoint or signature-verifying validator is also a mitigation.",
+      "prerequisites": "SASL/OAUTHBEARER must use the default validator without a JWKS endpoint URL or custom verification key resolver.",
+      "sources": [
+        "https://www.cve.org/CVERecord?id=CVE-2026-110985",
+        "https://kafka.apache.org/cve-list"
+      ],
+      "name": "Kafka OAUTHBEARER 签名校验绕过",
+      "impactCategory": "认证 / 授权绕过",
+      "ranges": [
+        {
+          "from": "4.1.0",
+          "through": "4.1.2"
+        },
+        {
+          "from": "4.2.0",
+          "fixed": "4.2.2"
+        },
+        {
+          "from": "4.3.0",
+          "fixed": "4.3.1"
+        }
+      ],
+      "rangesComplete": false
+    },
+    {
+      "cve": "CVE-2026-111108",
+      "product": "Apache Kafka broker",
+      "vendor": "Apache Software Foundation",
+      "firstPublished": "2026-10-28",
+      "group": "other",
+      "impact": "Protocol-reader array allocation amplification can exhaust broker memory and cause denial of service.",
+      "requiresAuthentication": false,
+      "rootClaim": false,
+      "affectedText": "3.3.0 through 4.1.2; 4.2.0 through 4.2.1; 4.3.0 through 4.3.1.",
+      "fixedText": "4.2.2, 4.3.2, and 4.4.0.",
+      "prerequisites": "Unauthenticated access is possible on listeners not requiring authentication; authenticated access is required on protected listeners, but no specific ACL is needed because parsing precedes authorization.",
+      "sources": [
+        "https://www.cve.org/CVERecord?id=CVE-2026-111108",
+        "https://kafka.apache.org/cve-list"
+      ],
+      "name": "Kafka Broker 协议解析拒绝服务",
+      "impactCategory": "拒绝服务",
+      "ranges": [
+        {
+          "from": "3.3.0",
+          "through": "4.1.2"
+        },
+        {
+          "from": "4.2.0",
+          "fixed": "4.2.2"
+        },
+        {
+          "from": "4.3.0",
+          "fixed": "4.3.2"
+        }
+      ],
+      "rangesComplete": false
+    },
+    {
+      "cve": "CVE-2026-112375",
+      "product": "Apache Kafka",
+      "vendor": "Apache Software Foundation",
+      "firstPublished": "2026-10-28",
+      "group": "other",
+      "impact": "An authenticated principal without authorization grants can read broker-accessible files and environment variables through configuration validation.",
+      "requiresAuthentication": true,
+      "rootClaim": false,
+      "affectedText": "3.2.0 through 4.1.2; 4.2.0 through 4.2.1; 4.3.0 through 4.3.1.",
+      "fixedText": "4.2.2, 4.3.2, and 4.4.0.",
+      "prerequisites": "An authorizer must be enabled; the principal needs network access but no ALTER_CONFIGS authorization. Clusters without an authorizer are not affected in practice.",
+      "sources": [
+        "https://www.cve.org/CVERecord?id=CVE-2026-112375",
+        "https://kafka.apache.org/cve-list"
+      ],
+      "name": "Kafka 配置授权检查绕过",
+      "impactCategory": "路径 / 文件安全",
+      "ranges": [
+        {
+          "from": "3.2.0",
+          "through": "4.1.2"
+        },
+        {
+          "from": "4.2.0",
+          "fixed": "4.2.2"
+        },
+        {
+          "from": "4.3.0",
+          "fixed": "4.3.2"
+        }
+      ],
+      "rangesComplete": false
+    },
+    {
+      "cve": "CVE-2026-115644",
+      "product": "Kafka Connect",
+      "vendor": "Apache Software Foundation",
+      "firstPublished": "2026-10-28",
+      "group": "other",
+      "impact": "Authentication bypass on a separately configured admin REST listener permits unauthenticated logger reads and writes.",
+      "requiresAuthentication": false,
+      "rootClaim": false,
+      "affectedText": "Kafka 2.4.0 through before 4.2.2 and 4.3.0 through before 4.3.2.",
+      "fixedText": "4.2.2, 4.3.2, and 4.4.0.",
+      "prerequisites": "admin.listeners must be separate from listeners; the admin REST endpoint must be network reachable.",
+      "sources": [
+        "https://www.cve.org/CVERecord?id=CVE-2026-115644",
+        "https://kafka.apache.org/cve-list"
+      ],
+      "name": "Kafka Connect 管理监听器认证绕过",
+      "impactCategory": "路径 / 文件安全",
+      "ranges": [
+        {
+          "from": "2.4.0",
+          "fixed": "4.2.2"
+        },
+        {
+          "from": "4.3.0",
+          "fixed": "4.3.2"
+        }
+      ],
+      "rangesComplete": false
+    },
+    {
+      "cve": "CVE-2026-76418",
+      "product": "Cisco Secure Firewall ASA and FTD",
+      "vendor": "Cisco Systems",
+      "firstPublished": "2026-10-28",
+      "group": "other",
+      "impact": "Unauthenticated remote attacker can cause an SSL VPN device reload and denial of service when secondary authentication is configured on a tunnel group; CVSS 8.6 High.",
+      "requiresAuthentication": false,
+      "rootClaim": false,
+      "affectedText": "The CNA record lists numerous affected builds; the retrieved NVD configuration identifies ASA 9.19 before 9.20.4.50 and 9.22 before 9.22.3.200.",
+      "fixedText": "依 Cisco 官方 Fixed Software 表选择实际 ASA / FTD 分支修复版本。未从已核验正文完整提取所有分支，不依据二手版本表自动判定已修复。",
+      "prerequisites": "Remote Access SSL VPN with secondary authentication configured on a tunnel group.",
+      "sources": [
+        "https://www.cve.org/CVERecord?id=CVE-2026-76418",
+        "https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-asaftd-tunnel-dos-s6mgkb75"
+      ],
+      "name": "Cisco ASA / FTD SSLVPN 拒绝服务",
+      "impactCategory": "拒绝服务",
+      "ranges": [],
+      "rangesComplete": false
+    }
+  ]
+}

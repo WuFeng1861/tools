@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 1,
+  "version": "1.0.0",
+  "platforms": [
+    "any"
+  ],
+  "id": "http-security-headers",
+  "name": "HTTP 安全响应头",
+  "severity": "low",
+  "category": "configuration",
+  "description": "对指定 Web 端口发送 HEAD /，检查 HSTS（仅 HTTPS）及 X-Content-Type-Options。属于配置检查，不等同于已确认可利用漏洞。",
+  "driver": "http-response",
+  "flow": [
+    "连接指定 Web 服务",
+    "发送 HEAD /，不携带凭据、不跟随重定向",
+    "检查响应状态及安全响应头",
+    "保留缺失或不符合预期的响应头证据"
+  ],
+  "options": {
+    "path": "/",
+    "method": "HEAD",
+    "rules": [
+      {
+        "title": "缺少 HSTS",
+        "source": "header",
+        "name": "strict-transport-security",
+        "operator": "missing",
+        "httpsOnly": true
+      },
+      {
+        "title": "缺少 X-Content-Type-Options",
+        "source": "header",
+        "name": "x-content-type-options",
+        "operator": "missing"
+      }
+    ]
+  },
+  "limitations": [
+    "仅检查指定路径的外部响应，可能来自代理、CDN、重定向或错误页。",
+    "不跟随重定向；重定向响应不代表最终页面配置。",
+    "HSTS 和其他安全头应结合业务制定策略；本检查不验证所有指令值。"
+  ],
+  "sources": [
+    "https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Strict-Transport-Security",
+    "https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/X-Content-Type-Options"
+  ],
+  "remediation": {
+    "summary": "在实际 Web 入口配置响应头，先验证 HTTPS 和业务兼容性。",
+    "linux": [
+      {
+        "title": "备份并修改 Nginx 配置",
+        "detail": "以下为配置片段，不是可直接执行的 shell 命令。HSTS 仅在正确部署 HTTPS 后启用；先评估 max-age，不直接添加 includeSubDomains 或 preload。",
+        "command": "add_header X-Content-Type-Options nosniff always;\nadd_header Strict-Transport-Security \"max-age=86400\" always;"
+      },
+      {
+        "title": "校验与重载",
+        "detail": "先校验配置，通过后根据部署方式重载服务；若业务异常恢复备份后重新校验。",
+        "command": "sudo nginx -t"
+      }
+    ],
+    "windows": [
+      {
+        "title": "IIS 响应头配置",
+        "detail": "IIS 管理器 → 站点 → HTTP 响应标头，添加 X-Content-Type-Options: nosniff。在支持 HSTS 的 IIS 版本中，核对站点 HTTPS 与 HSTS 配置；先导出配置，记录原设置以便回滚。"
+      }
+    ],
+    "risks": [
+      "HSTS 会让浏览器在缓存期内强制 HTTPS，配置错误可能影响访问，删除响应头不会立即清除客户端缓存。",
+      "nosniff 可能暴露静态资源 MIME 类型配置问题，应先在测试环境验证。"
+    ],
+    "verification": "重新检测目标路径，并检查真实业务响应和代理缓存；HTTP 端口不检查 HSTS。"
+  }
+}

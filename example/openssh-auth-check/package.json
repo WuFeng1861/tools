@@ -1,0 +1,20 @@
+{
+  "name": "openssh-auth-check",
+  "version": "4.0.0",
+  "private": true,
+  "description": "可扩展的服务器漏洞检测与人工修复指引工具，无管理登录",
+  "main": "app.js",
+  "scripts": {
+    "start": "node app.js",
+    "check": "node cli.js",
+    "scan": "node scan-cli.js",
+    "build:library": "node scripts/build-library.js",
+    "test": "node --test test/*.test.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "ssh2": "1.17.0"
+  }
+}

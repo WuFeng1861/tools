@@ -1,0 +1,583 @@
+{
+  "cutoff": "2026-11-13",
+  "methodology": "2020–2025 年每年额外收录 3 项，按官方公告进行版本适用性核验；非每年的全部漏洞。里程碑版本不自动比较，停服分支应升级到受支持版本。",
+  "records": [
+    {
+      "cve": "CVE-2020-1938",
+      "product": "Apache Tomcat",
+      "firstPublished": "2020-02-24",
+      "impactCategory": "远程代码执行",
+      "group": "rce",
+      "affectedText": "Tomcat 9.0.0.M1–9.0.0.30; 8.5.0–8.5.50; 7.0.0–7.0.99; AJP exposure is required.",
+      "fixedText": "9.0.31; 8.5.51; 7.0.100.",
+      "prerequisites": "AJP 端口暴露；代码执行还要求攻击者能控制 Web 应用中的文件内容。",
+      "ranges": [
+        {
+          "from": "9.0.0",
+          "fixed": "9.0.31"
+        },
+        {
+          "from": "8.5.0",
+          "fixed": "8.5.51"
+        },
+        {
+          "from": "7.0.0",
+          "fixed": "7.0.100"
+        }
+      ],
+      "sources": [
+        "https://tomcat.apache.org/security-9.html",
+        "https://tomcat.apache.org/security-8.html",
+        "https://tomcat.apache.org/security-7.html",
+        "https://www.cve.org/CVERecord?id=CVE-2020-1938"
+      ],
+      "name": "Tomcat AJP 请求注入与潜在代码执行",
+      "vendor": "Apache Software Foundation",
+      "rootClaim": false,
+      "requiresAuthentication": null,
+      "rangesComplete": false
+    },
+    {
+      "cve": "CVE-2020-9484",
+      "product": "Apache Tomcat",
+      "firstPublished": "2020-05-20",
+      "impactCategory": "远程代码执行",
+      "group": "rce",
+      "affectedText": "10.0.0-M1–10.0.0-M4; 9.0.0.M1–9.0.34; 8.5.0–8.5.54; 7.0.0–7.0.103.",
+      "fixedText": "10.0.0-M5; 9.0.35; 8.5.55; 7.0.104.",
+      "prerequisites": "FileStore 持久化启用、过滤条件宽松，攻击者可控制磁盘文件内容与名称并知道相对路径；需全部成立。",
+      "ranges": [
+        {
+          "from": "9.0.0",
+          "fixed": "9.0.35"
+        },
+        {
+          "from": "8.5.0",
+          "fixed": "8.5.55"
+        },
+        {
+          "from": "7.0.0",
+          "fixed": "7.0.104"
+        }
+      ],
+      "sources": [
+        "https://tomcat.apache.org/security-10.html",
+        "https://tomcat.apache.org/security-8.html",
+        "https://tomcat.apache.org/security-7.html",
+        "https://www.cve.org/CVERecord?id=CVE-2020-9484"
+      ],
+      "name": "Tomcat 会话反序列化代码执行",
+      "vendor": "Apache Software Foundation",
+      "rootClaim": false,
+      "requiresAuthentication": null,
+      "rangesComplete": false
+    },
+    {
+      "cve": "CVE-2020-9490",
+      "product": "Apache HTTP Server",
+      "firstPublished": "2020-08-07",
+      "impactCategory": "拒绝服务",
+      "group": "other",
+      "affectedText": "Apache HTTP Server 2.4.20–2.4.43 when HTTP/2 Push is used.",
+      "fixedText": "2.4.44.",
+      "prerequisites": "启用 HTTP/2 Push。工具不发送异常 Cache-Digest，不进行压力测试。",
+      "ranges": [
+        {
+          "from": "2.4.20",
+          "fixed": "2.4.44"
+        }
+      ],
+      "sources": [
+        "https://httpd.apache.org/security/vulnerabilities_24.html",
+        "https://www.cve.org/CVERecord?id=CVE-2020-9490"
+      ],
+      "name": "Apache HTTP/2 Push 拒绝服务",
+      "vendor": "Apache Software Foundation",
+      "rootClaim": false,
+      "requiresAuthentication": null,
+      "rangesComplete": false
+    },
+    {
+      "cve": "CVE-2021-41773",
+      "product": "Apache HTTP Server",
+      "firstPublished": "2021-10-05",
+      "impactCategory": "远程代码执行",
+      "group": "rce",
+      "affectedText": "Only Apache HTTP Server 2.4.49; traversal succeeds where Alias-like targets are not protected by require all denied, and CGI must be enabled for RCE.",
+      "fixedText": "2.4.50 was an incomplete fix; use 2.4.51.",
+      "prerequisites": "仅 2.4.49；Alias 等路径缺少访问保护，代码执行还需启用 CGI。2.4.50 对后续 CVE 的修复不完整，建议至少 2.4.51。",
+      "ranges": [
+        {
+          "from": "2.4.49",
+          "through": "2.4.49"
+        }
+      ],
+      "sources": [
+        "https://httpd.apache.org/security/vulnerabilities_24.html",
+        "https://www.cve.org/CVERecord?id=CVE-2021-41773"
+      ],
+      "name": "Apache 2.4.49 路径穿越",
+      "vendor": "Apache Software Foundation",
+      "rootClaim": false,
+      "requiresAuthentication": null,
+      "rangesComplete": false
+    },
+    {
+      "cve": "CVE-2021-42013",
+      "product": "Apache HTTP Server",
+      "firstPublished": "2021-10-07",
+      "impactCategory": "远程代码执行",
+      "group": "rce",
+      "affectedText": "Apache HTTP Server 2.4.49–2.4.50; files outside Alias-like directories must lack the usual require all denied protection, and CGI is required for RCE.",
+      "fixedText": "2.4.51.",
+      "prerequisites": "2.4.49 / 2.4.50，相关目录缺少访问保护；代码执行还需 CGI。",
+      "ranges": [
+        {
+          "from": "2.4.49",
+          "fixed": "2.4.51"
+        }
+      ],
+      "sources": [
+        "https://httpd.apache.org/security/vulnerabilities_24.html",
+        "https://www.cve.org/CVERecord?id=CVE-2021-42013"
+      ],
+      "name": "Apache 路径穿越修复绕过",
+      "vendor": "Apache Software Foundation",
+      "rootClaim": false,
+      "requiresAuthentication": null,
+      "rangesComplete": false
+    },
+    {
+      "cve": "CVE-2021-30640",
+      "product": "Apache Tomcat",
+      "firstPublished": "2021-07-12",
+      "impactCategory": "认证与授权",
+      "group": "other",
+      "affectedText": "10.0.0-M1–10.0.5; 9.0.0.M1–9.0.45; 8.5.0–8.5.65; 7.0.0–7.0.108.",
+      "fixedText": "10.0.6; 9.0.46; 8.5.66; 7.0.109.",
+      "prerequisites": "使用 JNDI Realm，且满足公告所述用户名变化与 LockOut Realm 等条件。",
+      "ranges": [
+        {
+          "from": "10.0.0",
+          "fixed": "10.0.6"
+        },
+        {
+          "from": "9.0.0",
+          "fixed": "9.0.46"
+        },
+        {
+          "from": "8.5.0",
+          "fixed": "8.5.66"
+        },
+        {
+          "from": "7.0.0",
+          "fixed": "7.0.109"
+        }
+      ],
+      "sources": [
+        "https://lists.apache.org/thread/r59f9ef03929d32120f91f4ea7e6e79edd5688d75d0a9b65fd26d1fe8@%3Cannounce.tomcat.apache.org%3E",
+        "https://www.cve.org/CVERecord?id=CVE-2021-30640"
+      ],
+      "name": "Tomcat JNDI Realm 认证问题",
+      "vendor": "Apache Software Foundation",
+      "rootClaim": false,
+      "requiresAuthentication": null,
+      "rangesComplete": false
+    },
+    {
+      "cve": "CVE-2022-22720",
+      "product": "Apache HTTP Server",
+      "firstPublished": "2022-03-14",
+      "impactCategory": "请求走私",
+      "group": "other",
+      "affectedText": "Apache HTTP Server 2.4.52 and earlier.",
+      "fixedText": "2.4.53.",
+      "prerequisites": "丢弃请求体时遇到错误且连接没有正确关闭；实际影响取决于代理链。",
+      "ranges": [
+        {
+          "from": "2.4.0",
+          "fixed": "2.4.53"
+        }
+      ],
+      "sources": [
+        "https://httpd.apache.org/security/vulnerabilities_24.html",
+        "https://www.cve.org/CVERecord?id=CVE-2022-22720"
+      ],
+      "name": "Apache HTTP 请求走私",
+      "vendor": "Apache Software Foundation",
+      "rootClaim": false,
+      "requiresAuthentication": null,
+      "rangesComplete": false
+    },
+    {
+      "cve": "CVE-2022-23943",
+      "product": "Apache HTTP Server mod_sed",
+      "firstPublished": "2022-03-14",
+      "impactCategory": "内存安全",
+      "group": "other",
+      "affectedText": "Apache HTTP Server 2.4.0–2.4.52 when mod_sed is enabled.",
+      "fixedText": "2.4.53.",
+      "prerequisites": "启用 mod_sed；版本识别无法证明模块是否启用。",
+      "ranges": [
+        {
+          "from": "2.4.0",
+          "fixed": "2.4.53"
+        }
+      ],
+      "sources": [
+        "https://httpd.apache.org/security/vulnerabilities_24.html",
+        "https://www.cve.org/CVERecord?id=CVE-2022-23943"
+      ],
+      "name": "Apache mod_sed 堆越界写入",
+      "vendor": "Apache Software Foundation",
+      "rootClaim": false,
+      "requiresAuthentication": null,
+      "rangesComplete": false
+    },
+    {
+      "cve": "CVE-2022-42252",
+      "product": "Apache Tomcat",
+      "firstPublished": "2022-11-01",
+      "impactCategory": "请求走私",
+      "group": "other",
+      "affectedText": "10.1.0-M1–10.1.0; 10.0.0-M1–10.0.26; 9.0.0.M1–9.0.67; 8.5.0–8.5.82, when rejectIllegalHeader=false.",
+      "fixedText": "10.1.1; 10.0.27; 9.0.68; 8.5.83.",
+      "prerequisites": "rejectIllegalHeader=false，前置代理也没有拒绝非法 Content-Length。",
+      "ranges": [
+        {
+          "from": "10.1.0",
+          "fixed": "10.1.1"
+        },
+        {
+          "from": "10.0.0",
+          "fixed": "10.0.27"
+        },
+        {
+          "from": "9.0.0",
+          "fixed": "9.0.68"
+        },
+        {
+          "from": "8.5.0",
+          "fixed": "8.5.83"
+        }
+      ],
+      "sources": [
+        "https://lists.apache.org/thread/3vbcblrydh9dvso6qp16ord9391r3cc0",
+        "https://www.cve.org/CVERecord?id=CVE-2022-42252"
+      ],
+      "name": "Tomcat 非法请求头解析与走私",
+      "vendor": "Apache Software Foundation",
+      "rootClaim": false,
+      "requiresAuthentication": null,
+      "rangesComplete": false
+    },
+    {
+      "cve": "CVE-2023-25690",
+      "product": "Apache HTTP Server mod_proxy/mod_rewrite",
+      "firstPublished": "2023-03-07",
+      "impactCategory": "请求走私",
+      "group": "other",
+      "affectedText": "Apache HTTP Server 2.4.0–2.4.55 with mod_proxy and a nonspecific RewriteRule or ProxyPassMatch pattern that reinserts user-supplied request-target data.",
+      "fixedText": "2.4.56.",
+      "prerequisites": "mod_proxy 与宽泛 RewriteRule / ProxyPassMatch 同时使用，规则将用户请求目标重新拼入代理请求。",
+      "ranges": [
+        {
+          "from": "2.4.0",
+          "fixed": "2.4.56"
+        }
+      ],
+      "sources": [
+        "https://httpd.apache.org/security/vulnerabilities_24.html",
+        "https://www.cve.org/CVERecord?id=CVE-2023-25690"
+      ],
+      "name": "Apache 反向代理请求拆分",
+      "vendor": "Apache Software Foundation",
+      "rootClaim": false,
+      "requiresAuthentication": null,
+      "rangesComplete": false
+    },
+    {
+      "cve": "CVE-2023-46589",
+      "product": "Apache Tomcat",
+      "firstPublished": "2023-11-28",
+      "impactCategory": "请求走私",
+      "group": "other",
+      "affectedText": "11.0.0-M1–11.0.0-M10; 10.1.0-M1–10.1.15; 9.0.0.M1–9.0.82; 8.5.0–8.5.95.",
+      "fixedText": "11.0.0-M11; 10.1.16; 9.0.83; 8.5.96.",
+      "prerequisites": "经过反向代理，接收超过限制的 Trailer 头。工具不构造走私请求。",
+      "ranges": [
+        {
+          "from": "10.1.0",
+          "fixed": "10.1.16"
+        },
+        {
+          "from": "9.0.0",
+          "fixed": "9.0.83"
+        },
+        {
+          "from": "8.5.0",
+          "fixed": "8.5.96"
+        }
+      ],
+      "sources": [
+        "https://lists.apache.org/thread/0rqq6ktozqc42ro8hhxdmmdjm1k1tpxr",
+        "https://www.cve.org/CVERecord?id=CVE-2023-46589"
+      ],
+      "name": "Tomcat Trailer 请求走私",
+      "vendor": "Apache Software Foundation",
+      "rootClaim": false,
+      "requiresAuthentication": null,
+      "rangesComplete": false
+    },
+    {
+      "cve": "CVE-2023-41080",
+      "product": "Apache Tomcat ROOT web application",
+      "firstPublished": "2023-08-25",
+      "impactCategory": "认证与授权",
+      "group": "other",
+      "affectedText": "11.0.0-M1–11.0.0-M10; 10.1.0-M1–10.1.12; 9.0.0.M1–9.0.79; 8.5.0–8.5.92; limited to ROOT with FORM authentication.",
+      "fixedText": "11.0.0-M11; 10.1.13; 9.0.80; 8.5.93.",
+      "prerequisites": "ROOT 应用采用 FORM 认证。",
+      "ranges": [
+        {
+          "from": "10.1.0",
+          "fixed": "10.1.13"
+        },
+        {
+          "from": "9.0.0",
+          "fixed": "9.0.80"
+        },
+        {
+          "from": "8.5.0",
+          "fixed": "8.5.93"
+        }
+      ],
+      "sources": [
+        "https://tomcat.apache.org/security-11.html",
+        "https://tomcat.apache.org/security-10.html",
+        "https://tomcat.apache.org/security-9.html",
+        "https://tomcat.apache.org/security-8.html",
+        "https://www.cve.org/CVERecord?id=CVE-2023-41080"
+      ],
+      "name": "Tomcat FORM 认证开放重定向",
+      "vendor": "Apache Software Foundation",
+      "rootClaim": false,
+      "requiresAuthentication": null,
+      "rangesComplete": false
+    },
+    {
+      "cve": "CVE-2024-6387",
+      "product": "OpenSSH sshd",
+      "firstPublished": "2024-07-01",
+      "impactCategory": "远程代码执行",
+      "group": "rce",
+      "affectedText": "OpenSSH 8.5p1–9.7p1; versions below 4.4p1 are also affected unless historical fixes were backported, while 4.5p1–8.4p1 are not affected.",
+      "fixedText": "OpenSSH 9.8p1.",
+      "prerequisites": "依赖系统 / C 库与 LoginGraceTime。OpenBSD 不受此问题影响；需核对发行版回移补丁。工具仅读取 banner，不尝试竞态或 root 利用。",
+      "ranges": [
+        {
+          "from": "8.5p1",
+          "fixed": "9.8p1"
+        },
+        {
+          "from": "0",
+          "fixed": "4.4p1"
+        }
+      ],
+      "sources": [
+        "https://www.openssh.com/txt/release-9.8",
+        "https://www.cve.org/CVERecord?id=CVE-2024-6387"
+      ],
+      "name": "OpenSSH regreSSHion 信号处理竞态",
+      "vendor": "OpenSSH",
+      "rootClaim": true,
+      "requiresAuthentication": null,
+      "rangesComplete": false
+    },
+    {
+      "cve": "CVE-2024-50379",
+      "product": "Apache Tomcat",
+      "firstPublished": "2024-12-17",
+      "impactCategory": "远程代码执行",
+      "group": "rce",
+      "affectedText": "11.0.0-M1–11.0.1; 10.1.0-M1–10.1.33; 9.0.0.M1–9.0.97; known affected EOL 8.5.0–8.5.100.",
+      "fixedText": "11.0.2; 10.1.34; 9.0.98.",
+      "prerequisites": "不区分大小写的文件系统，DefaultServlet 允许写入（非默认）。另需同时处理 CVE-2024-56337 与 JVM 缓存条件。",
+      "ranges": [
+        {
+          "from": "11.0.0",
+          "fixed": "11.0.2"
+        },
+        {
+          "from": "10.1.0",
+          "fixed": "10.1.34"
+        },
+        {
+          "from": "9.0.0",
+          "fixed": "9.0.98"
+        },
+        {
+          "from": "8.5.0",
+          "through": "8.5.100"
+        }
+      ],
+      "sources": [
+        "https://tomcat.apache.org/security-11.html",
+        "https://tomcat.apache.org/security-10.html",
+        "https://tomcat.apache.org/security-9.html",
+        "https://www.cve.org/CVERecord?id=CVE-2024-50379"
+      ],
+      "name": "Tomcat JSP 编译竞态代码执行",
+      "vendor": "Apache Software Foundation",
+      "rootClaim": false,
+      "requiresAuthentication": null,
+      "rangesComplete": false
+    },
+    {
+      "cve": "CVE-2024-56337",
+      "product": "Apache Tomcat",
+      "firstPublished": "2024-12-20",
+      "impactCategory": "远程代码执行",
+      "group": "rce",
+      "affectedText": "11.0.0-M1–11.0.1; 10.1.0-M1–10.1.33; 9.0.0.M1–9.0.97; known affected EOL 8.5.0–8.5.100.",
+      "fixedText": "Tomcat 11.0.2 / 10.1.34 / 9.0.98 及以上，并按 Java 版本配置 sun.io.useCanonCaches；后续 11.0.3 / 10.1.35 / 9.0.99 加入额外配置检查。版本升级本身不足以证明此问题已缓解。",
+      "prerequisites": "不区分大小写文件系统、允许写入；按 Java 版本核对 sun.io.useCanonCaches。Java 8/11 需显式 false，Java 17 若设置需为 false，Java 21+ 无额外设置。",
+      "ranges": [
+        {
+          "from": "11.0.0",
+          "fixed": "11.0.2"
+        },
+        {
+          "from": "10.1.0",
+          "fixed": "10.1.34"
+        },
+        {
+          "from": "9.0.0",
+          "fixed": "9.0.98"
+        },
+        {
+          "from": "8.5.0",
+          "through": "8.5.100"
+        }
+      ],
+      "sources": [
+        "https://tomcat.apache.org/security-11.html",
+        "https://cve.org/CVERecord?id=CVE-2024-56337",
+        "https://www.cve.org/CVERecord?id=CVE-2024-56337"
+      ],
+      "name": "Tomcat 不完整竞态修复与 JVM 缓存",
+      "vendor": "Apache Software Foundation",
+      "rootClaim": false,
+      "requiresAuthentication": null,
+      "rangesComplete": false
+    },
+    {
+      "cve": "CVE-2025-24813",
+      "product": "Apache Tomcat",
+      "firstPublished": "2025-03-10",
+      "impactCategory": "远程代码执行",
+      "group": "rce",
+      "affectedText": "11.0.0-M1–11.0.2; 10.1.0-M1–10.1.34; 9.0.0.M1–9.0.98; known affected EOL 8.5.0–8.5.100.",
+      "fixedText": "11.0.3; 10.1.35; 9.0.99.",
+      "prerequisites": "DefaultServlet 允许写入及 partial PUT；信息泄露与 RCE 各有其他条件，RCE 还需文件会话持久化及可反序列化依赖。",
+      "ranges": [
+        {
+          "from": "11.0.0",
+          "fixed": "11.0.3"
+        },
+        {
+          "from": "10.1.0",
+          "fixed": "10.1.35"
+        },
+        {
+          "from": "9.0.0",
+          "fixed": "9.0.99"
+        },
+        {
+          "from": "8.5.0",
+          "through": "8.5.100"
+        }
+      ],
+      "sources": [
+        "https://lists.apache.org/thread/j5fkjv2k477os90nczf2v9l61fb0kkgq",
+        "https://www.cve.org/CVERecord?id=CVE-2025-24813"
+      ],
+      "name": "Tomcat 路径等价与潜在代码执行",
+      "vendor": "Apache Software Foundation",
+      "rootClaim": false,
+      "requiresAuthentication": null,
+      "rangesComplete": false
+    },
+    {
+      "cve": "CVE-2025-29927",
+      "product": "Next.js",
+      "firstPublished": "2025-03-21",
+      "impactCategory": "认证与授权",
+      "group": "other",
+      "affectedText": "11.1.4–before 12.3.5; 13.0.0–before 13.5.9; 14.0.0–before 14.2.25; 15.0.0–before 15.2.3.",
+      "fixedText": "12.3.5; 13.5.9; 14.2.25; 15.2.3.",
+      "prerequisites": "授权逻辑依赖 Next.js middleware；按官方公告确认部署方式。阻止外部 x-middleware-subrequest 可作临时缓解。",
+      "ranges": [
+        {
+          "from": "11.1.4",
+          "fixed": "12.3.5"
+        },
+        {
+          "from": "13.0.0",
+          "fixed": "13.5.9"
+        },
+        {
+          "from": "14.0.0",
+          "fixed": "14.2.25"
+        },
+        {
+          "from": "15.0.0",
+          "fixed": "15.2.3"
+        }
+      ],
+      "sources": [
+        "https://github.com/vercel/next.js/security/advisories/GHSA-f82v-jwr5-mffw",
+        "https://www.cve.org/CVERecord?id=CVE-2025-29927"
+      ],
+      "name": "Next.js Middleware 授权绕过",
+      "vendor": "Vercel",
+      "rootClaim": false,
+      "requiresAuthentication": null,
+      "rangesComplete": false
+    },
+    {
+      "cve": "CVE-2025-55182",
+      "product": "React Server Components: react-server-dom-parcel, react-server-dom-turbopack, react-server-dom-webpack",
+      "firstPublished": "2025-12-03",
+      "impactCategory": "远程代码执行",
+      "group": "rce",
+      "affectedText": "Each listed package is affected at 19.0.0, 19.1.0–19.1.1, and 19.2.0.",
+      "fixedText": "React 19.0.1; 19.1.2; 19.2.1.",
+      "prerequisites": "服务端使用受影响的 react-server-dom-* 包且相关端点可达；客户端 React 版本不能替代服务端依赖。",
+      "ranges": [
+        {
+          "from": "19.0.0",
+          "fixed": "19.0.1"
+        },
+        {
+          "from": "19.1.0",
+          "fixed": "19.1.2"
+        },
+        {
+          "from": "19.2.0",
+          "fixed": "19.2.1"
+        }
+      ],
+      "sources": [
+        "https://react.dev/blog/2025/12/03/critical-security-vulnerability-in-react-server-components",
+        "https://www.facebook.com/security/advisories/cve-2025-55182",
+        "https://www.cve.org/CVERecord?id=CVE-2025-55182"
+      ],
+      "name": "React Server Components 反序列化代码执行",
+      "vendor": "Meta",
+      "rootClaim": false,
+      "requiresAuthentication": null,
+      "rangesComplete": false
+    }
+  ]
+}

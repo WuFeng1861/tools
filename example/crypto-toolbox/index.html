@@ -1,0 +1,510 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <title>加解密与进制工具箱</title>
+  <script src="/theme.js"></script>
+  <link rel="stylesheet" href="/styles.css">
+  <script defer src="/front.js"></script>
+</head>
+<body>
+  <button type="button" class="theme-toggle" id="theme-toggle" title="主题切换" aria-label="主题切换">🌗</button>
+  <main class="app">
+    <header class="header">
+      <div class="brand">
+        <span class="brand-icon" aria-hidden="true">🔐</span>
+        <div>
+          <h1>加解密与进制工具箱</h1>
+          <p>哈希摘要 · 对称/非对称加解密 · 编码转换 · 任意进制换算</p>
+        </div>
+      </div>
+      <span class="badge-soft" id="runtime-badge">本地运算 · 数据不上传</span>
+    </header>
+
+    <nav class="tabs" role="tablist" aria-label="功能分类">
+      <button class="tab active" data-tab="hash" role="tab" aria-selected="true"># 哈希摘要</button>
+      <button class="tab" data-tab="symmetric" role="tab" aria-selected="false">🔒 对称加解密</button>
+      <button class="tab" data-tab="asymmetric" role="tab" aria-selected="false">🔑 非对称 / 签名</button>
+      <button class="tab" data-tab="codec" role="tab" aria-selected="false">⇄ 编码与古典密码</button>
+      <button class="tab" data-tab="base" role="tab" aria-selected="false">🔢 进制换算</button>
+    </nav>
+
+    <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+
+    <!-- 1. 哈希摘要 -->
+    <section class="panel active" id="panel-hash">
+      <div class="grid-2">
+        <div class="card">
+          <div class="section-head">
+            <h2>哈希 / HMAC 计算</h2>
+            <div class="seg" id="hash-mode-seg">
+              <button type="button" class="seg-btn active" data-val="hash">哈希摘要</button>
+              <button type="button" class="seg-btn" data-val="hmac">HMAC 消息认证码</button>
+            </div>
+          </div>
+          <div class="form-row">
+            <label>算法
+              <select id="hash-alg"></select>
+            </label>
+            <label>输入编码
+              <select id="hash-in-format" class="fmt-select">
+                <option value="utf8">UTF-8 文本</option>
+                <option value="hex">Hex 十六进制</option>
+                <option value="base64">Base64</option>
+                <option value="base64url">Base64URL</option>
+                <option value="base32">Base32</option>
+                <option value="base58">Base58</option>
+              </select>
+            </label>
+            <label>输出格式
+              <select id="hash-out-format">
+                <option value="hex">Hex（小写）</option>
+                <option value="hexUpper">HEX（大写）</option>
+                <option value="hexSpaced">Hex（空格分隔）</option>
+                <option value="base64">Base64</option>
+                <option value="base64url">Base64URL</option>
+                <option value="base32">Base32</option>
+                <option value="base58">Base58</option>
+              </select>
+            </label>
+          </div>
+          <div class="form-row" id="hash-xof-row" hidden>
+            <label>SHAKE 输出字节长度 <input type="number" id="hash-xof-len" value="32" min="1" max="1024"></label>
+          </div>
+          <label class="block-label" id="hash-key-wrap" hidden>HMAC 密钥
+            <div class="inline-input">
+              <input type="text" id="hash-key" placeholder="输入 HMAC 密钥">
+              <select id="hash-key-format" class="compact-select">
+                <option value="utf8">UTF-8</option>
+                <option value="hex">Hex</option>
+                <option value="base64">Base64</option>
+              </select>
+            </div>
+          </label>
+          <label class="block-label">输入数据
+            <textarea id="hash-input" rows="7" placeholder="在此输入需要计算摘要的数据，支持中文、长文本…">Hello, World!</textarea>
+          </label>
+          <div class="actions">
+            <button type="button" class="primary" id="btn-hash">计算摘要</button>
+            <button type="button" class="secondary" id="btn-multi-hash">一键对比全部常用哈希</button>
+            <button type="button" class="text-button" id="btn-hash-sample">示例</button>
+            <button type="button" class="text-button" data-clear="hash-input">清空</button>
+          </div>
+          <details class="advanced-box" style="margin-top:12px">
+            <summary style="cursor:pointer;font-weight:600;font-size:13px">PBKDF2 口令派生密钥（可选工具）</summary>
+            <div class="form-row mt8">
+              <label>盐 Salt <input type="text" id="pbk-salt" value="random-salt-16b"></label>
+              <label>迭代次数 <input type="number" id="pbk-iter" value="100000" min="1" max="5000000"></label>
+            </div>
+            <div class="form-row">
+              <label>派生长度（字节） <input type="number" id="pbk-len" value="32" min="1" max="1024"></label>
+              <label>摘要算法 <select id="pbk-digest"><option value="sha256">SHA-256</option><option value="sha512">SHA-512</option><option value="sha1">SHA-1</option></select></label>
+            </div>
+            <div class="actions"><button type="button" class="mini" id="btn-pbkdf2">派生到上方结果框</button></div>
+          </details>
+        </div>
+
+        <div class="card result-card">
+          <div class="section-head">
+            <h2>计算结果 <span class="muted small" id="hash-meta"></span></h2>
+            <div class="btn-group">
+              <button type="button" class="mini" id="btn-hash-to-sym" title="把结果送入对称加密的输入框">送入加解密 →</button>
+              <button type="button" class="mini" data-copy="hash-output">复制</button>
+            </div>
+          </div>
+          <textarea id="hash-output" class="mono output-area" rows="5" readonly placeholder="计算结果将显示在这里，也可以直接编辑后复制…"></textarea>
+          <div class="section-head mt16"><h3>常用算法一览</h3><span class="muted small">点击任意一行可复制该值</span></div>
+          <div class="table-wrap">
+            <table class="compact-table">
+              <thead><tr><th>算法</th><th>摘要值（Hex）</th></tr></thead>
+              <tbody id="multi-hash-body"><tr><td colspan="2" class="muted center">点击「一键对比全部常用哈希」或修改输入后自动展示</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. 对称加解密 -->
+    <section class="panel" id="panel-symmetric">
+      <div class="card">
+        <div class="section-head">
+          <h2>对称加密 / 解密</h2>
+          <div class="seg big-seg" id="sym-action-seg">
+            <button type="button" class="seg-btn active" data-val="encrypt">🔒 加密</button>
+            <button type="button" class="seg-btn" data-val="decrypt">🔓 解密</button>
+          </div>
+        </div>
+        <div class="form-row">
+          <label>算法族
+            <select id="sym-family"></select>
+          </label>
+          <label class="grow">具体规格（密钥长度 · 工作模式）
+            <select id="sym-variant"></select>
+          </label>
+          <label class="check-label align-end" title="勾选后自动生成随机 IV/盐并内嵌到密文中，解密时无需手填 IV">
+            <input type="checkbox" id="sym-pack" checked> 自包含封装（推荐）
+          </label>
+        </div>
+        <p class="hint" id="sym-desc"></p>
+
+        <div class="form-row">
+          <label class="grow">密钥 / 口令 <span class="muted small" id="sym-key-len"></span>
+            <div class="inline-input">
+              <input type="text" id="sym-key" value="my-secret-key-123" placeholder="输入密钥或口令（非固定长度时自动派生）">
+              <select id="sym-key-format" class="compact-select">
+                <option value="utf8">UTF-8</option>
+                <option value="hex">Hex</option>
+                <option value="base64">Base64</option>
+              </select>
+            </div>
+          </label>
+          <label>密钥处理方式
+            <select id="sym-key-derive">
+              <option value="auto">自动（长度不符则 PBKDF2 派生）</option>
+              <option value="raw">严格使用原始密钥字节</option>
+              <option value="sha256">SHA-256 归一化密钥</option>
+              <option value="pbkdf2">PBKDF2-SHA256 口令派生（带随机盐）</option>
+            </select>
+          </label>
+        </div>
+        <div class="actions compact-actions">
+          <button type="button" class="mini" id="btn-gen-key">🎲 随机生成密钥</button>
+          <button type="button" class="mini" id="btn-gen-iv">🎲 随机生成 IV / Nonce</button>
+          <button type="button" class="mini" id="btn-fill-demo">填入示例参数</button>
+          <button type="button" class="text-button" id="btn-toggle-advanced">展开高级参数（IV / AAD / Tag / 填充）</button>
+        </div>
+
+        <div class="advanced-box" id="sym-advanced" hidden>
+          <div class="form-row">
+            <label class="grow">IV / Nonce <span class="muted small" id="sym-iv-len"></span>
+              <input type="text" id="sym-iv" class="mono" placeholder="留空则加密时自动生成随机 IV">
+            </label>
+            <label>IV 编码
+              <select id="sym-iv-format">
+                <option value="hex">Hex</option>
+                <option value="utf8">UTF-8</option>
+                <option value="base64">Base64</option>
+              </select>
+            </label>
+            <label>填充方式
+              <select id="sym-padding">
+                <option value="pkcs7">PKCS#7 / PKCS#5（默认）</option>
+                <option value="none">NoPadding（无填充，长度须对齐）</option>
+              </select>
+            </label>
+          </div>
+          <div class="form-row" id="sym-aead-fields">
+            <label class="grow">AAD 附加认证数据（可选）
+              <input type="text" id="sym-aad" placeholder="仅 GCM / CCM / Poly1305 认证加密使用">
+            </label>
+            <label>AuthTag 认证标签（非封装解密时必填）
+              <input type="text" id="sym-tag" class="mono" placeholder="Hex 格式标签，勾选封装则无需填写">
+            </label>
+          </div>
+        </div>
+
+        <label class="block-label mt8" id="sym-input-label">明文（加密输入）
+          <textarea id="sym-input" rows="5" placeholder="输入要加密的明文…">这是一段需要保密的中文消息，Hello AES!</textarea>
+        </label>
+        <div class="form-row tight">
+          <label>输入编码
+            <select id="sym-input-format">
+              <option value="utf8">UTF-8 文本</option>
+              <option value="hex">Hex（解密非封装 Hex 密文时用）</option>
+              <option value="base64">Base64</option>
+              <option value="base64url">Base64URL</option>
+              <option value="base32">Base32</option>
+              <option value="base58">Base58</option>
+            </select>
+          </label>
+          <label>输出编码
+            <select id="sym-output-format">
+              <option value="base64">Base64</option>
+              <option value="hex">Hex（小写）</option>
+              <option value="hexUpper">HEX（大写）</option>
+              <option value="hexSpaced">Hex（空格分隔）</option>
+              <option value="base64url">Base64URL</option>
+              <option value="utf8">UTF-8 文本（解密明文常用）</option>
+            </select>
+          </label>
+        </div>
+        <div class="actions">
+          <button type="button" class="primary" id="btn-sym-run">执行加密</button>
+          <button type="button" class="secondary" id="btn-sym-swap">⇅ 结果作为输入（快捷验证明密文往返）</button>
+        </div>
+      </div>
+
+      <div class="card result-card mt16">
+        <div class="section-head">
+          <h2>结果 <span class="badge-status" id="sym-status" hidden></span></h2>
+          <div class="btn-group">
+            <button type="button" class="mini" id="btn-sym-to-hash">送入哈希 →</button>
+            <button type="button" class="mini" data-copy="sym-output">复制结果</button>
+          </div>
+        </div>
+        <textarea id="sym-output" class="mono output-area" rows="5" readonly placeholder="点击执行后，加密密文或解密明文会显示在这里"></textarea>
+        <div class="meta-grid" id="sym-meta"></div>
+      </div>
+    </section>
+
+    <!-- 3. 非对称 -->
+    <section class="panel" id="panel-asymmetric">
+      <div class="grid-2">
+        <div class="card">
+          <div class="section-head"><h2>密钥对生成</h2></div>
+          <div class="form-row">
+            <label>密钥类型
+              <select id="kp-type">
+                <option value="rsa">RSA</option>
+                <option value="ec">ECC（椭圆曲线 ECDSA）</option>
+                <option value="ed25519">Ed25519</option>
+              </select>
+            </label>
+            <label id="kp-modulus-wrap">RSA 密钥长度
+              <select id="kp-modulus"><option value="1024">1024 位（快，仅测试）</option><option value="2048" selected>2048 位（推荐）</option><option value="3072">3072 位</option><option value="4096">4096 位（较慢）</option></select>
+            </label>
+            <label id="kp-curve-wrap" hidden>椭圆曲线
+              <select id="kp-curve"><option value="prime256v1">P-256 (prime256v1)</option><option value="secp256k1">secp256k1（比特币/以太坊）</option><option value="secp384r1">P-384</option><option value="secp521r1">P-521</option></select>
+            </label>
+          </div>
+          <label class="block-label">私钥加密口令（可选，留空则不加密私钥）<input type="password" id="kp-passphrase" placeholder="可选"></label>
+          <div class="actions"><button type="button" class="primary" id="btn-gen-keypair">生成密钥对</button></div>
+          <label class="block-label">公钥 (SPKI / PEM)
+            <textarea id="kp-public" class="mono" rows="6" readonly placeholder="点击上方按钮生成"></textarea>
+          </label>
+          <div class="actions compact-actions">
+            <button type="button" class="mini" data-copy="kp-public">复制公钥</button>
+            <button type="button" class="mini" id="btn-pub-to-rsa">用于下方 RSA 加密</button>
+          </div>
+          <label class="block-label">私钥 (PKCS#8 / PEM)
+            <textarea id="kp-private" class="mono" rows="7" readonly placeholder="点击上方按钮生成"></textarea>
+          </label>
+          <div class="actions compact-actions">
+            <button type="button" class="mini" data-copy="kp-private">复制私钥</button>
+            <button type="button" class="mini" id="btn-priv-to-rsa">用于下方私钥操作</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="section-head">
+            <h2>RSA 加解密 / 签名验签</h2>
+            <select id="rsa-action" class="compact-select">
+              <option value="encrypt">RSA 公钥加密</option>
+              <option value="decrypt">RSA 私钥解密</option>
+              <option value="sign">私钥签名（RSA/EC/Ed25519 通用）</option>
+              <option value="verify">公钥验签</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <label>RSA 填充
+              <select id="rsa-padding"><option value="oaep">OAEP（推荐）</option><option value="pkcs1">PKCS#1 v1.5（兼容旧系统）</option></select>
+            </label>
+            <label>哈希算法（OAEP / 签名）
+              <select id="rsa-hash"><option value="sha256" selected>SHA-256</option><option value="sha1">SHA-1</option><option value="sha384">SHA-384</option><option value="sha512">SHA-512</option><option value="md5">MD5（旧系统兼容）</option></select>
+            </label>
+          </div>
+          <div class="form-row">
+            <label>输入格式 <select id="rsa-input-format"><option value="utf8">UTF-8</option><option value="hex">Hex</option></select></label>
+            <label>密文/签名编码 <select id="rsa-out-format"><option value="base64">Base64</option><option value="hex">Hex</option></select></label>
+            <label id="rsa-cipher-fmt-wrap" hidden>输入密文编码 <select id="rsa-cipher-format"><option value="base64">Base64</option><option value="hex">Hex</option></select></label>
+            <label>私钥口令 <input type="password" id="rsa-passphrase" placeholder="加密私钥需要"></label>
+          </div>
+          <label class="block-label">公钥 PEM（加密 / 验签时使用）
+            <textarea id="rsa-public" class="mono" rows="4" placeholder="-----BEGIN PUBLIC KEY-----"></textarea>
+          </label>
+          <label class="block-label">私钥 PEM（解密 / 签名时使用）
+            <textarea id="rsa-private" class="mono" rows="4" placeholder="-----BEGIN PRIVATE KEY-----"></textarea>
+          </label>
+          <label class="block-label" id="rsa-input-label">消息 / 原文
+            <textarea id="rsa-input" rows="4">你好 RSA，这是一段测试消息。</textarea>
+          </label>
+          <label class="block-label" id="rsa-sig-wrap" hidden>签名值（Base64 或 Hex）
+            <input type="text" id="rsa-signature" class="mono" placeholder="粘贴待验证的签名">
+          </label>
+          <p class="hint" id="rsa-hint">💡 验签提示：原文必须和签名时一模一样（多一个空格或换行都不行），公钥也必须是签名那把私钥对应的公钥。签名后点下方「用当前输出验签」可自动填入签名值并保留原文。</p>
+          <div class="actions">
+            <button type="button" class="primary" id="btn-rsa-run">执行</button>
+            <button type="button" class="secondary" id="btn-rsa-to-verify">用当前输出自动验签</button>
+          </div>
+          <div class="result-box" id="rsa-result-box">
+            <div class="result-box-head"><strong>操作结果</strong><button type="button" class="mini" id="btn-copy-rsa">复制</button></div>
+            <pre class="mono pre-output" id="rsa-output"></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. 编码转换 -->
+    <section class="panel" id="panel-codec">
+      <div class="grid-2">
+        <div class="card">
+          <div class="section-head">
+            <h2>编码解码 / 古典密码</h2>
+            <div class="seg" id="codec-action-seg">
+              <button type="button" class="seg-btn active" data-val="encode">编码 / 加密</button>
+              <button type="button" class="seg-btn" data-val="decode">解码 / 解密</button>
+            </div>
+          </div>
+          <div class="codec-chips" id="codec-chips">
+            <button type="button" class="chip active" data-codec="base64">Base64</button>
+            <button type="button" class="chip" data-codec="hex">Hex</button>
+            <button type="button" class="chip" data-codec="base64url">Base64URL</button>
+            <button type="button" class="chip" data-codec="base32">Base32</button>
+            <button type="button" class="chip" data-codec="base58">Base58</button>
+            <button type="button" class="chip" data-codec="url">URL 编码</button>
+            <button type="button" class="chip" data-codec="unicode">Unicode 转义</button>
+            <button type="button" class="chip" data-codec="html">HTML 实体</button>
+            <button type="button" class="chip" data-codec="ascii-codes">ASCII / 字节码</button>
+            <button type="button" class="chip" data-codec="morse">摩斯电码</button>
+            <button type="button" class="chip" data-codec="caesar">凯撒密码</button>
+            <button type="button" class="chip" data-codec="rot13">ROT13</button>
+            <button type="button" class="chip" data-codec="atbash">Atbash</button>
+            <button type="button" class="chip" data-codec="vigenere">维吉尼亚</button>
+            <button type="button" class="chip" data-codec="railfence">栅栏密码</button>
+          </div>
+          <div class="form-row mt8" id="codec-extra-row">
+            <label id="codec-opt1-wrap" hidden>偏移量 / 参数 <input type="number" id="codec-param1" value="3"></label>
+            <label id="codec-key-wrap" hidden>字母密钥 <input type="text" id="codec-key" value="KEY"></label>
+            <label id="codec-fmt-wrap" hidden>输出目标编码
+              <select id="codec-out-format">
+                <option value="text">文本 (UTF-8)</option>
+                <option value="hex">Hex 十六进制</option>
+                <option value="hexUpper">HEX 大写</option>
+                <option value="base64">Base64</option>
+              </select>
+            </label>
+            <label id="codec-in-fmt-wrap">原始输入编码
+              <select id="codec-in-format">
+                <option value="utf8">UTF-8 文本</option>
+                <option value="hex">Hex</option>
+                <option value="base64">Base64</option>
+              </select>
+            </label>
+          </div>
+          <label class="block-label">输入内容
+            <textarea id="codec-input" rows="8">Hello 世界！Hello!</textarea>
+          </label>
+          <div class="actions">
+            <button type="button" class="primary" id="btn-codec-run">转换</button>
+            <button type="button" class="secondary" id="btn-codec-swap">⇅ 结果移回输入</button>
+            <button type="button" class="text-button" data-copy="codec-output">复制结果</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="section-head"><h2>转换结果</h2><span class="muted small" id="codec-meta"></span></div>
+          <textarea id="codec-output" class="mono output-area tall" rows="12" readonly></textarea>
+          <div class="tip-card">
+            <strong>提示</strong>
+            <ul>
+              <li>Base64 / Hex / Base32 / Base58 解码后可把结果格式切换为 Hex，避免非文本字节显示乱码。</li>
+              <li>「ASCII / 字节码」用于字符串与十进制/十六进制字节数组互转，例如 <code>Hello</code> → <code>72 101 108 108 111</code>。</li>
+              <li>摩斯电码字母之间用空格分隔，单词之间用 <code> / </code> 分隔。</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. 进制换算 -->
+    <section class="panel" id="panel-base">
+      <div class="card">
+        <div class="section-head">
+          <h2>进制换算（支持超大整数与小数）</h2>
+          <div class="btn-group">
+            <button type="button" class="mini preset-btn" data-preset="10-16">十 → 十六</button>
+            <button type="button" class="mini preset-btn" data-preset="16-10">十六 → 十</button>
+            <button type="button" class="mini preset-btn" data-preset="2-16">二 → 十六</button>
+            <button type="button" class="mini preset-btn" data-preset="16-2">十六 → 二</button>
+            <button type="button" class="mini preset-btn" data-preset="10-2">十 → 二</button>
+          </div>
+        </div>
+        <label class="block-label">输入数值 <span class="muted small">（支持 0x / 0b / 0o 前缀、负数与小数，如 255、0xFF、1010.101）</span>
+          <input type="text" id="radix-value" class="mono big-input" value="255">
+        </label>
+        <div class="form-row mt8">
+          <label>源进制（2 ~ 62）
+            <input type="number" id="radix-from" value="10" min="2" max="62">
+          </label>
+          <label>目标进制（2 ~ 62）
+            <input type="number" id="radix-to" value="16" min="2" max="62">
+          </label>
+          <label>小数精度（最多位数）
+            <input type="number" id="radix-frac" value="16" min="1" max="200">
+          </label>
+          <div class="actions align-end no-margin"><button type="button" class="primary" id="btn-radix-swap">⇅ 交换进制</button></div>
+        </div>
+        <div class="quick-bases">
+          <label>快捷源进制</label>
+          <div class="codec-chips">
+            <button type="button" class="chip base-chip" data-base="2">2 进制</button>
+            <button type="button" class="chip base-chip" data-base="8">8 进制</button>
+            <button type="button" class="chip base-chip active" data-base="10">10 进制</button>
+            <button type="button" class="chip base-chip" data-base="16">16 进制</button>
+            <button type="button" class="chip base-chip" data-base="36">36 进制</button>
+            <button type="button" class="chip base-chip" data-base="58">58 进制</button>
+            <button type="button" class="chip base-chip" data-base="62">62 进制</button>
+          </div>
+        </div>
+
+        <div class="radix-result">
+          <div class="result-box-head"><span>目标进制结果（点击右侧一键复制）</span><button type="button" class="mini" data-copy="radix-output">复制结果</button></div>
+          <input type="text" id="radix-output" class="mono big-output" readonly>
+          <p class="hint" id="radix-meta"></p>
+        </div>
+
+        <div class="section-head mt16"><h3>常用进制总览</h3><button type="button" class="mini" id="btn-radix-auto">自动识别当前输入进制</button></div>
+        <div class="table-wrap">
+          <table class="compact-table">
+            <thead><tr><th style="width:170px">进制</th><th>结果</th><th style="width:70px">操作</th></tr></thead>
+            <tbody id="radix-all-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="grid-2 mt16">
+        <div class="card">
+          <div class="section-head"><h3>位运算计算器</h3></div>
+          <div class="form-row">
+            <label>运算
+              <select id="bit-op">
+                <option value="and">AND 按位与 (&amp;)</option>
+                <option value="or">OR 按位或 (|)</option>
+                <option value="xor">XOR 按位异或 (^)</option>
+                <option value="not">NOT 按位取反 (~)</option>
+                <option value="shl">左移 (&lt;&lt;)</option>
+                <option value="shr">右移 (&gt;&gt;)</option>
+                <option value="rol">循环左移 ROL</option>
+                <option value="ror">循环右移 ROR</option>
+              </select>
+            </label>
+            <label>位宽
+              <select id="bit-width"><option value="8">8 位</option><option value="16">16 位</option><option value="32" selected>32 位</option><option value="64">64 位</option></select>
+            </label>
+          </div>
+          <label class="block-label">操作数 A（十进制或 0x 十六进制）<input type="text" id="bit-a" class="mono" value="0xFF0F"></label>
+          <label class="block-label" id="bit-b-wrap">操作数 B / 位移位数 <input type="text" id="bit-b" class="mono" value="0x0FF0"></label>
+          <div class="actions"><button type="button" class="primary" id="btn-bit-run">计算</button></div>
+          <pre class="mono pre-output" id="bit-result"></pre>
+        </div>
+
+        <div class="card">
+          <div class="section-head"><h3>字符串 ↔ 字节进制 &amp; IEEE754</h3></div>
+          <label class="block-label">字符串转各种字节进制 <input type="text" id="ascii-text" value="Hello 世界"></label>
+          <div class="actions compact-actions"><button type="button" class="mini" id="btn-ascii-run">转换字符串</button></div>
+          <pre class="mono pre-output small-pre" id="ascii-result"></pre>
+          <div class="form-row mt8">
+            <label class="grow">浮点数 <input type="number" step="any" id="ieee-val" value="3.1415926"></label>
+            <label>精度 <select id="ieee-precision"><option value="64">Double 64 位</option><option value="32">Float 32 位</option></select></label>
+          </div>
+          <div class="actions compact-actions"><button type="button" class="mini" id="btn-ieee-run">计算 IEEE754 二进制表示</button></div>
+          <pre class="mono pre-output small-pre" id="ieee-result"></pre>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer">所有加解密与换算均在本机 Node.js 进程中完成，不会将数据发送到外部网络。</footer>
+  </main>
+</body>
+</html>
