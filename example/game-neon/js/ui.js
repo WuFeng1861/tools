@@ -5,6 +5,8 @@ const UI = {
   game: null, el: {}, panelSig: '', screen: null, subReturn: 'menu', _resetArmed: false, _dropArmed: false,
   // 建筑属性设置页状态
   _tuningSel: 'rift', _tnIo: false, _tnResetArmed: false, _tnImportText: '', _tnImportMsg: null, _hkRecording: null,
+  // 怪物属性设置页状态
+  _monsterSel: 'growth', _mnResetArmed: false,
 
   init(game) {
     this.game = game;
@@ -129,7 +131,7 @@ const UI = {
     this.text('enemy-text', game.enemies.length);
     if (game.isEndless) {
       const th = game.endlessThreat(game.waveState === 'combat' ? game.waveIdx : game.waveIdx + 1);
-      this.text('threat-text', `血×${th.hp.toFixed(1)} 速+${Math.round((th.speed - 1) * 100)}% 攻+${Math.round((th.atk - 1) * 100)}%`);
+      this.text('threat-text', `血×${th.hp.toFixed(1)} 速+${Math.round((th.speed - 1) * 100)}% 攻×${th.atk.toFixed(1)} 核×${th.coreAtk.toFixed(2)}`);
     }
     this.text('core-text', `${Math.ceil(game.coreHp)} / ${game.coreMax}`);
     const ratio = clamp(game.coreHp / game.coreMax, 0, 1);
@@ -430,6 +432,7 @@ const UI = {
     this._resetArmed = false;
     this._dropArmed = false;
     this._tnResetArmed = false;
+    this._mnResetArmed = false;
     this._hkRecording = null;
     const o = this.el.overlay;
     o.classList.remove('hidden');
@@ -439,6 +442,7 @@ const UI = {
     else if (name === 'defeat') o.innerHTML = this.defeatHtml(game);
     else if (name === 'help') o.innerHTML = this.helpHtml(game);
     else if (name === 'tuning') o.innerHTML = this.tuningHtml(game);
+    else if (name === 'monster') o.innerHTML = this.monsterHtml(game);
     o.querySelectorAll('[data-act]').forEach(b => {
       b.addEventListener('click', () => this.act(b.dataset.act, b.dataset.arg, game));
     });
@@ -457,7 +461,7 @@ const UI = {
       }
     }
     if (name === 'help') o.querySelector('[data-act="back"]').focus();
-    if (name === 'tuning') this.bindTuning(o, game);
+    if (name === 'tuning' || name === 'monster') this.bindTuning(o, game);
   },
 
   // ---------- 建筑属性设置 ----------
@@ -615,6 +619,157 @@ const UI = {
     </div>`;
   },
 
+  // ---------- 怪物属性设置 ----------
+  monsterHtml(game) {
+    const sel = this._monsterSel === 'growth' || MONSTER_DEFAULTS[this._monsterSel] ? this._monsterSel : 'growth';
+    const isGrowth = sel === 'growth';
+    const changed = MonsterTuning.changedCount();
+    const growthN = Object.keys(MonsterTuning.growth).length;
+    const nav = `
+      <div class="tn-cat" style="color:var(--amber)">全局</div>
+      <div class="tn-item ${isGrowth ? 'active' : ''} ${growthN ? 'changed' : ''}" data-act="monsterSelect" data-arg="growth">
+        <span class="tn-tier-ico">∞</span><span>无尽成长曲线</span>${growthN ? `<b>${growthN}</b>` : ''}</div>
+      <div class="tn-cat" style="color:var(--red)">怪物</div>
+      ${MONSTER_ORDER.map(t => {
+        const d = ENEMIES[t];
+        if (!d) return '';
+        const n = MonsterTuning.overrides[t] ? Object.keys(MonsterTuning.overrides[t]).length : 0;
+        return `<div class="tn-item ${t === sel ? 'active' : ''} ${n ? 'changed' : ''}" data-act="monsterSelect" data-arg="${t}">
+          <span style="width:10px;height:10px;border-radius:50%;flex:none;background:${d.color};box-shadow:0 0 6px ${d.color}"></span><span>${d.name}</span>${n ? `<b>${n}</b>` : ''}</div>`;
+      }).join('')}`;
+    return `<div class="screen tuning-screen">
+      <div class="tn-head">
+        <div>
+          <h2 class="screen-title">怪物属性设置</h2>
+          <p class="tn-lead">修改立即生效并保存在本浏览器（只保存与默认值不同的项）。怪物属性、寻路方式与无尽成长曲线都会计入版本指纹，机器人 / 进化器会自动切换到对应的新版本策略库。</p>
+        </div>
+        <div class="tn-head-actions">
+          <span class="tn-summary" id="mn-summary">${changed ? `已修改 ${changed} 项` : '全部为默认值'}</span>
+          <button type="button" class="btn btn-danger" data-act="monsterResetAll" ${changed ? '' : 'disabled'}>恢复全部默认</button>
+        </div>
+      </div>
+      <div class="tn-body">
+        <nav class="tn-nav">${nav}</nav>
+        ${isGrowth ? this.monsterGrowthHtml() : this.monsterFormHtml(sel)}
+      </div>
+      <div class="screen-actions"><button class="btn btn-primary" data-act="monsterBack">返回</button></div>
+    </div>`;
+  },
+
+  monsterGrowthPreviewHtml() {
+    const waves = [20, 40, 60, 80, 100, 150, 200, 300];
+    const rows = waves.map(n => {
+      const hp = endlessHpMul(n), atk = endlessAtkMul(n, 0), core = endlessCoreAtkMul(n);
+      return `<span style="display:inline-block;min-width:156px;margin:2px 10px 2px 0">第 ${n} 波：血×${hp.toFixed(1)} 攻×${atk.toFixed(1)} 核×${core.toFixed(2)}</span>`;
+    }).join('');
+    return `<b style="color:var(--cyan)">当前曲线预览</b>　${rows}`;
+  },
+
+  monsterGrowthHtml() {
+    const n = Object.keys(MonsterTuning.growth).length;
+    const fields = Object.keys(ENDLESS_FIELDS).map(key => {
+      const f = ENDLESS_FIELDS[key], cur = MonsterTuning.growthGet(key), ch = MonsterTuning.growthChanged(key), def = MonsterTuning.growthDef(key);
+      return `<div class="tn-field ${ch ? 'changed' : ''}">
+        <span class="tn-label">${f.label}${f.unit ? `<i>${f.unit}</i>` : ''}</span>
+        <input type="number" min="0" step="${f.step || 1}" value="${cur}" data-mn-growth="${key}" />
+        <span class="tn-def">默认 ${def}</span>
+        <button type="button" class="tn-reset" data-act="monsterResetGrowthField" data-arg="${key}" ${ch ? '' : 'disabled'} title="恢复默认值">↺</button>
+      </div>`;
+    }).join('');
+    return `<section class="tn-form">
+      <div class="tn-form-head">
+        <span class="tn-tier-ico">∞</span>
+        <div class="tn-form-title"><span class="tp-cat" style="color:var(--amber)">全局</span><b>无尽成长曲线</b></div>
+        <button type="button" class="btn" data-act="monsterResetGrowth" ${n ? '' : 'disabled'}>重置曲线</button>
+      </div>
+      <div class="tn-desc"><b>血量</b>：前「后期缓坡起始波」波沿用原 S 型曲线（初始倍率 → 每波 ×增速 → 封顶「前期血量封顶」），之后接入 Gompertz 缓坡，每波增速缓慢衰减并趋近「最终血量上限」（默认 999×）；<b>攻击</b>：按 (1-e^(-(波数-1)/时间常数))^陡度指数 × 最终上限 攀升，前期极平缓、后期逐渐逼近 999×；<b>漏怪核心伤害</b>使用独立的封顶倍率，避免后期一次漏怪直接秒杀核心。玩家塔伤不随波次成长，因此怪物最终会硬到打不动并输掉对局。</div>
+      <div class="tn-fields">${fields}</div>
+      <div class="tn-desc" id="mn-growth-preview" style="margin-top:10px">${this.monsterGrowthPreviewHtml()}</div>
+      <p class="tn-note">修改曲线会改变所有波次的强度；曲线属于版本指纹的一部分，改动后机器人会自动在新版本下重新进化。</p>
+    </section>`;
+  },
+
+  monsterFormHtml(sel) {
+    const d = ENEMIES[sel], def = MONSTER_DEFAULTS[sel];
+    const isFly = !!def.fly;
+    const pathMode = MonsterTuning.pathMode(sel);
+    const siegeOn = MonsterTuning.isSiege(sel);
+    const fields = MonsterTuning.fields(sel).map(key => {
+      const f = MONSTER_FIELDS[key], cur = MonsterTuning.get(sel, key), ch = MonsterTuning.isChanged(sel, key);
+      const shown = f.pct ? +(cur * 100).toFixed(2) : cur;
+      const defShown = f.pct ? +(MonsterTuning.def(sel, key) * 100).toFixed(2) : MonsterTuning.def(sel, key);
+      return `<div class="tn-field ${ch ? 'changed' : ''}">
+        <span class="tn-label">${f.label}${f.unit ? `<i>${f.unit}</i>` : ''}</span>
+        <input type="number" min="0" step="${f.step || (f.pct ? 0.1 : 1)}" value="${shown}" data-mn-input="${sel}|${key}" />
+        <span class="tn-def">默认 ${defShown}</span>
+        <button type="button" class="tn-reset" data-act="monsterResetField" data-arg="${sel}|${key}" ${ch ? '' : 'disabled'} title="恢复默认值">↺</button>
+      </div>`;
+    }).join('');
+    const isDirect = pathMode === 'direct';
+    const pathRow = isFly
+      ? `<span class="tn-desc" style="margin:0">飞行单位：无视一切地形与建筑，直接飞向核心（不可改为绕行）</span>`
+      : `<button type="button" class="seg-chip ${!isDirect ? 'active' : ''}" data-act="monsterSetPath" data-arg="${sel}|flow">沿流场绕行建筑</button>
+         <button type="button" class="seg-chip ${isDirect ? 'active' : ''}" data-act="monsterSetPath" data-arg="${sel}|direct">直冲核心（遇挡路建筑必拆）</button>`;
+    const siegeRow = isFly ? '' :
+      `<button type="button" class="tn-switch ${siegeOn ? 'on' : ''}" data-act="monsterToggleSiege" data-arg="${sel}" role="switch" aria-checked="${siegeOn}" ${isDirect ? 'disabled style="opacity:.45;cursor:default"' : ''} title="${isDirect ? '直冲型怪物必定拆除挡路建筑' : (siegeOn ? '点击关闭沿途拆建筑' : '点击开启沿途拆建筑')}"><i></i><span>${isDirect ? '直冲必拆挡路建筑' : (siegeOn ? '沿途拆建筑：开' : '沿途拆建筑：关')}</span></button>`;
+    return `<section class="tn-form">
+      <div class="tn-form-head">
+        <span style="width:14px;height:14px;border-radius:50%;flex:none;background:${d.color};box-shadow:0 0 10px ${d.color}"></span>
+        <div class="tn-form-title"><span class="tp-cat" style="color:var(--red)">怪物</span><b>${d.name}</b><span style="font-size:12px;color:var(--dim)">${sel}</span></div>
+        <button type="button" class="btn" data-act="monsterResetType" data-arg="${sel}" ${MonsterTuning.overrides[sel] ? '' : 'disabled'}>重置本怪物</button>
+      </div>
+      <div class="tn-desc" style="margin-bottom:6px">
+        <b style="color:var(--cyan)">寻路方式</b>　${pathRow}<br>
+        <span style="display:inline-block;margin-top:6px"><b style="color:var(--cyan)">沿途拆建筑</b>　${siegeRow}</span>
+      </div>
+      <div class="tn-desc">绕行：沿寻路流场绕开建筑前进（迷宫可改变其路线），开启「沿途拆建筑」后还会拆掉沿途附近建筑；直冲：忽略建筑沿最短路径直奔核心，被建筑挡住时必定将其拆除。拆建筑伤害 = 拆建筑伤害/秒 × 当前波次攻击倍率。</div>
+      <div class="tn-fields">${fields}</div>
+      <p class="tn-note">以上为基础数值，实际生成时生命 / 攻击 / 速度还会乘以当前波次的无尽强化倍率；精英与泰坦另有专属倍率。</p>
+    </section>`;
+  },
+
+  refreshMonsterField(o, type, key) {
+    if (type === 'growth') {
+      const inp = o.querySelector(`[data-mn-growth="${key}"]`);
+      if (!inp) return;
+      inp.value = MonsterTuning.growthGet(key);
+      inp.closest('.tn-field').classList.toggle('changed', MonsterTuning.growthChanged(key));
+      const btn = o.querySelector(`[data-act="monsterResetGrowthField"][data-arg="${key}"]`);
+      if (btn) btn.disabled = !MonsterTuning.growthChanged(key);
+      const rg = o.querySelector('[data-act="monsterResetGrowth"]');
+      if (rg) rg.disabled = Object.keys(MonsterTuning.growth).length === 0;
+      const prev = o.querySelector('#mn-growth-preview');
+      if (prev) prev.innerHTML = this.monsterGrowthPreviewHtml();
+    } else {
+      const inp = o.querySelector(`[data-mn-input="${type}|${key}"]`);
+      if (!inp) return;
+      const f = MONSTER_FIELDS[key], cur = MonsterTuning.get(type, key), ch = MonsterTuning.isChanged(type, key);
+      inp.value = f.pct ? +(cur * 100).toFixed(2) : cur;
+      inp.closest('.tn-field').classList.toggle('changed', ch);
+      const btn = o.querySelector(`[data-act="monsterResetField"][data-arg="${type}|${key}"]`);
+      if (btn) btn.disabled = !ch;
+      const rt = o.querySelector('[data-act="monsterResetType"]');
+      if (rt) rt.disabled = !MonsterTuning.overrides[type];
+    }
+    this.refreshMonsterMeta(o, type);
+  },
+
+  refreshMonsterMeta(o, target) {
+    const n = MonsterTuning.changedCount();
+    const sum = o.querySelector('#mn-summary');
+    if (sum) sum.textContent = n ? `已修改 ${n} 项` : '全部为默认值';
+    const resetAll = o.querySelector('[data-act="monsterResetAll"]');
+    if (resetAll) resetAll.disabled = n === 0;
+    if (!target || target === 'growth') return;
+    const item = o.querySelector(`.mn-item-${target}`) || o.querySelector(`.tn-item[data-act="monsterSelect"][data-arg="${target}"]`);
+    if (!item) return;
+    const c = MonsterTuning.overrides[target] ? Object.keys(MonsterTuning.overrides[target]).length : 0;
+    item.classList.toggle('changed', c > 0);
+    let b = item.querySelector('b');
+    if (c) { if (!b) { b = document.createElement('b'); item.appendChild(b); } b.textContent = c; }
+    else if (b) b.remove();
+  },
+
   bindTuning(o, game) {
     o.querySelectorAll('[data-icon]').forEach(c => game.renderer.drawIcon(c, c.dataset.icon));
     // overlay 元素在各次 showScreen 间复用：change / Enter 监听只挂一次，避免重复触发
@@ -628,6 +783,20 @@ const UI = {
           this.refreshTierField(o, key);
           return;
         }
+        const ginp = e.target.closest('[data-mn-growth]');
+        if (ginp && o.contains(ginp)) {
+          const key = ginp.dataset.mnGrowth;
+          if (MonsterTuning.setGrowth(key, parseFloat(ginp.value))) game.onMonsterTuningChanged();
+          this.refreshMonsterField(o, 'growth', key);
+          return;
+        }
+        const minp = e.target.closest('[data-mn-input]');
+        if (minp && o.contains(minp)) {
+          const i = minp.dataset.mnInput.indexOf('|'), type = minp.dataset.mnInput.slice(0, i), key = minp.dataset.mnInput.slice(i + 1);
+          if (MonsterTuning.set(type, key, parseFloat(minp.value))) game.onMonsterTuningChanged();
+          this.refreshMonsterField(o, type, key);
+          return;
+        }
         const inp = e.target.closest('[data-tn-input]');
         if (!inp || !o.contains(inp)) return;
         const i = inp.dataset.tnInput.indexOf('|'), type = inp.dataset.tnInput.slice(0, i), key = inp.dataset.tnInput.slice(i + 1);
@@ -636,7 +805,7 @@ const UI = {
         this.refreshTuningField(o, type, key);
         this.refreshTuningMeta(o, type);
       });
-      o.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.closest('[data-tn-input],[data-tn-tier]')) e.target.blur(); });
+      o.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.closest('[data-tn-input],[data-tn-tier],[data-mn-input],[data-mn-growth]')) e.target.blur(); });
     }
     if (!this._hkBound) {
       this._hkBound = true;
@@ -934,6 +1103,39 @@ const UI = {
       }
       case 'tuningFile': { const f = this.el.overlay.querySelector('#tn-file'); if (f) f.click(); break; }
       case 'tuningImportApply': this.applyTuningImport(this.el.overlay, game); break;
+      // 怪物属性设置
+      case 'monster': this.subReturn = game.state === 'paused' ? 'pause' : 'menu'; this.showScreen('monster', game); break;
+      case 'monsterBack': this.showScreen(this.subReturn, game); break;
+      case 'monsterSelect': this._monsterSel = arg; this.showScreen('monster', game); break;
+      case 'monsterSetPath': {
+        const i = arg.indexOf('|');
+        this._monsterSel = arg.slice(0, i);
+        if (MonsterTuning.setPathMode(arg.slice(0, i), arg.slice(i + 1))) game.onMonsterTuningChanged();
+        this.showScreen('monster', game);
+        break;
+      }
+      case 'monsterToggleSiege':
+        MonsterTuning.toggleSiege(arg);
+        game.onMonsterTuningChanged();
+        this.showScreen('monster', game);
+        break;
+      case 'monsterResetType': MonsterTuning.resetType(arg); game.onMonsterTuningChanged(); this.showScreen('monster', game); break;
+      case 'monsterResetField': {
+        const i = arg.indexOf('|');
+        MonsterTuning.resetField(arg.slice(0, i), arg.slice(i + 1));
+        game.onMonsterTuningChanged();
+        this.showScreen('monster', game);
+        break;
+      }
+      case 'monsterResetGrowthField': MonsterTuning.resetGrowthField(arg); game.onMonsterTuningChanged(); this.showScreen('monster', game); break;
+      case 'monsterResetGrowth': MonsterTuning.resetGrowth(); game.onMonsterTuningChanged(); this.showScreen('monster', game); break;
+      case 'monsterResetAll':
+        if (!this._mnResetArmed) {
+          this._mnResetArmed = true;
+          const b = this.el.overlay.querySelector('[data-act="monsterResetAll"]');
+          if (b) b.textContent = '再点确认恢复默认';
+        } else { this._mnResetArmed = false; MonsterTuning.resetAll(); game.onMonsterTuningChanged(); this.showScreen('monster', game); }
+        break;
       case 'toggleSound': SFX.toggleSound(); this.showScreen(this.screen, game); this.updateButtons(game); break;
       case 'toggleMusic': SFX.toggleMusic(); this.showScreen(this.screen, game); this.updateButtons(game); break;
       case 'reset':
@@ -944,8 +1146,8 @@ const UI = {
     }
   },
 
-  // 子页面（玩法说明 / 建筑属性设置）：Esc 或“返回”回到进入前的界面
-  isSubScreen() { return this.screen === 'help' || this.screen === 'tuning'; },
+  // 子页面（玩法说明 / 建筑属性设置 / 怪物属性设置）：Esc 或“返回”回到进入前的界面
+  isSubScreen() { return this.screen === 'help' || this.screen === 'tuning' || this.screen === 'monster'; },
   closeSub(game) {
     if (this.isSubScreen()) this.showScreen(this.subReturn, game);
   },
@@ -1001,8 +1203,8 @@ const UI = {
         <div class="ec-body">
           <div class="lv-top"><span class="lv-num">ENDLESS MODE</span><span class="lv-stars">${p.bestEndless ? `最佳纪录 · 第 ${p.bestEndless} 波` : '尚无纪录'}</span></div>
           <div class="lv-name">无尽回廊</div>
-          <div class="lv-desc">八处裂隙同时开启，波次永无止境。敌人血量、移速与攻击随波次和时间提升但存在上限；精英敌人免疫控制，每 10 波泰坦降临。建筑可升至 5 级、英雄可升至 10 级——看你能在八面来敌中坚持多久。</div>
-          <div class="lv-meta">无限波 · 强化封顶 · 精英词条 · 8 处裂隙</div>
+          <div class="lv-desc">八处裂隙同时开启，波次永无止境。敌人血量与攻击随波次提升并最终趋近 999 倍（前期平缓、后期越来越难，怪会硬到打不动）；精英占比随波次持续上升，每 10 波泰坦降临。建筑可升至 5 级、英雄可升至 10 级——看你能在八面来敌中坚持多久。</div>
+          <div class="lv-meta">无限波 · 999 倍成长 · 精英递增 · 8 处裂隙</div>
         </div>
       </div>
       <div class="endless-card stress-card" data-act="start" data-arg="stress">
@@ -1022,6 +1224,7 @@ const UI = {
       <div class="menu-actions">
         <button class="btn" data-act="help">玩法说明</button>
         <button class="btn" data-act="tuning">建筑属性</button>
+        <button class="btn" data-act="monster">怪物属性</button>
         <button class="btn" data-act="toggleSound">音效：${SFX.soundOn ? '开' : '关'}</button>
         <button class="btn" data-act="toggleMusic">音乐：${SFX.musicOn ? '开' : '关'}</button>
         <button class="btn btn-danger" data-act="reset">清除进度</button>
@@ -1065,16 +1268,18 @@ const UI = {
           <li><b>P</b> 暂停，<b>F</b> 或点击顶栏「速度」按钮切换 ×1 / ×2 / ×5 / ×10 倍速</li>
         </ul></section>
         <section><h3>无尽模式</h3><ul>
-          <li>波次无限，敌人血量按 S 型曲线增长并<b>封顶约 64 倍</b>，后期不再无限膨胀</li>
-          <li>移速与攻击随<b>波次</b>和<b>当局时间</b>提升，但同样封顶（移速最高约 +147%、攻击最高约 +90%）；顶栏「威胁」实时显示当前倍率</li>
-          <li>自第 8 波起出现精英，概率与保底数量随波数提升并封顶；每 <b>10</b> 波泰坦降临且数量越来越多</li>
+          <li>波次无限：敌人<b>血量</b>先按原 S 型曲线成长，约第 40 波后转入缓坡并平滑趋近 <b>999 倍</b>；<b>攻击</b>前期极平缓、后期逐渐逼近 <b>999 倍</b>——怪最终硬到打不动，坚持得越久越难</li>
+          <li>漏怪对<b>核心</b>的伤害使用独立封顶倍率（默认最高 4 倍），不会因 999 倍攻击一漏即死，但拖到后期同样扛不住</li>
+          <li>移速随波次与当局时间小幅提升（最高约 +147%）；顶栏「威胁」实时显示当前倍率</li>
+          <li>自第 8 波起出现精英，<b>精英占比、保底数量与双 / 三词条概率都随波次持续上升</b>（后期大量精英）；每 <b>10</b> 波泰坦降临且数量越来越多</li>
           <li>每波有不同主题（虫群 / 空袭 / 重甲 / 猎杀），悬停“提前来袭”按钮可预览下一波构成与精英词条</li>
           <li>建筑可升到 <b>5 级</b>、英雄可升到 <b>10 级</b>；按 <b>R</b> 可消耗能量修复核心</li>
           <li>系统记录你坚持到的最高波次</li>
         </ul></section>
         <section><h3>战术提示</h3><ul>
-          <li><b>浮游刺</b> 无视地形直线飞向核心；<b>猎杀者</b> 与 <b>自爆虫</b> 会穿越迷宫追击英雄</li>
-          <li><b>掠夺者</b> 与 <b>泰坦</b> 会摧毁沿途建筑，用维修站与护盾保护防线</li>
+          <li><b>地面怪物默认直冲核心</b>：不绕路，被建筑挡住时会停下来拆掉挡路建筑（可在「怪物属性」页把任意怪物改回沿流场绕行，并调整拆建筑伤害与范围）</li>
+          <li><b>浮游刺</b> 无视地形与建筑直线飞向核心；<b>猎杀者</b> 与 <b>自爆虫</b> 会穿越迷宫追击英雄</li>
+          <li><b>掠夺者</b> 与 <b>泰坦</b> 会摧毁附近建筑，用维修站、护盾以及远离进攻路线的落点保护防线</li>
           <li><b>攻城爆破兽</b>（橙红多刺）进入建筑周围范围后开始倒计时（头顶橙条）：倒计时内<b>持续受到火力攻击</b>（累计受击伤害达到拆引信阈值，或将其击杀）即可拆除/解除引信（绿灯亮起后不再自爆）。拆引信所需伤害随波次提升（第9波110点，每波+30点，最高封顶950点，头顶下方绿色细条显示拆引信进度）；若倒计时归零仍未拆除，会自爆重创周围建筑（护盾可挡、EMP眩晕可暂停倒计时）</li>
           <li>冷凝力场、引力井、电磁脉冲对 Boss 效果显著；聚能激光无视重甲兽的护甲</li>
           <li>成群小怪交给炸弹、地雷与范围塔，精英和泰坦交给裂解光束与处决者</li>
@@ -1105,6 +1310,7 @@ const UI = {
         <button class="btn btn-repair" data-act="saveNow">立即保存进度</button>
         <button class="btn" data-act="help">玩法说明</button>
         <button class="btn" data-act="tuning">建筑属性设置</button>
+        <button class="btn" data-act="monster">怪物属性设置</button>
         <button class="btn" data-act="restart">重新开始本关</button>
         <button class="btn" data-act="menu">返回关卡选择（已自动存档）</button>
         <div class="row">

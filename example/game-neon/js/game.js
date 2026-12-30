@@ -206,6 +206,8 @@ class Game {
     this.rings = []; this.beams = []; this.arcs = []; this.floats = []; this.healLinks = [];
     this.enemyGrid = new SpatialGrid(80);
     this.flow = new FlowField(); this.chaseFlow = new FlowField(); this._tmpFlow = new FlowField();
+    // 直冲型怪物用：忽略建筑、只避静态地形的“最近路径”流场（建筑由怪物自己拆掉）
+    this.directFlow = new FlowField(); this._directFlowDirty = true;
     this.grid = new Uint8Array(COLS * ROWS);
     this.noBuild = new Uint8Array(COLS * ROWS);
     this.buildType = null; this.selected = null;
@@ -284,6 +286,7 @@ class Game {
     if (this.isStress) this.waveState = 'combat';
     this.spawnQueue = []; this.waveHpMul = L.hpMul; this.waveBountyMul = L.bountyMul || 1;
     this.waveSpeedMul = L.speedMul || 1; this.waveAtkMul = L.atkMul || 1; // 无尽模式中随波次 / 时间提升并封顶
+    this.waveCoreAtkMul = L.coreAtkMul || 1; // 漏怪核心伤害倍率（独立封顶，避免高攻击倍率一次漏怪秒杀核心）
     this._eliteSeen = false; this._trapSweep = false;
     this.buildType = null; this.selected = null;
     this.shakeMag = 0; this.announce = null;
@@ -292,6 +295,7 @@ class Game {
     this.stats = { kills: 0, leaks: 0, deaths: 0, built: 0, earned: 0 };
     this.hero = new Hero(this);
     this.computeFlow();
+    this.computeDirectFlow();
     if (this.isStress) this.setupStress();
     this.renderer.rebuildStatic(this);
   }
@@ -411,6 +415,7 @@ class Game {
       waveBountyMul: this.waveBountyMul,
       waveSpeedMul: this.waveSpeedMul,
       waveAtkMul: this.waveAtkMul,
+      waveCoreAtkMul: this.waveCoreAtkMul,
       spawnQueue: this.spawnQueue.map(item => ({ t: item.t, type: item.type, portal: item.portal, elite: item.elite || null })),
       grid: Array.from(this.grid),
       towers: this.towers.filter(t => !t.dead).map(t => {
@@ -468,8 +473,10 @@ class Game {
     this.waveBountyMul = typeof d.waveBountyMul === 'number' ? d.waveBountyMul : (this.level.bountyMul || 1);
     this.waveSpeedMul = typeof d.waveSpeedMul === 'number' ? d.waveSpeedMul : 1;
     this.waveAtkMul = typeof d.waveAtkMul === 'number' ? d.waveAtkMul : 1;
+    this.waveCoreAtkMul = typeof d.waveCoreAtkMul === 'number' ? d.waveCoreAtkMul : 1;
     this.spawnQueue = Array.isArray(d.spawnQueue) ? d.spawnQueue.map(item => ({ t: item.t, type: item.type, portal: item.portal, elite: item.elite || null })) : [];
     for (let i = 0; i < this.grid.length; i++) this.grid[i] = d.grid[i] ? 1 : 0;
+    this.computeDirectFlow();
 
     this.towers = (d.towers || []).map(td => {
       const t = new Tower(td.type, td.gx, td.gy, td.maxLvl || this.maxTowerLevel);
@@ -599,6 +606,15 @@ class Game {
 
   // ==================== 寻路 / 建造检测 ====================
   isWalkable(x, y) { return this.grid[y * COLS + x] === 0; }
+  // 直冲型寻路：建筑格视为可通行（走到后由拆建筑逻辑处理），只把静态地形 / 核心当障碍
+  isDirectWalkable(x, y) {
+    const i = y * COLS + x;
+    return this.grid[i] === 0 || !this.noBuild[i];
+  }
+  computeDirectFlow() {
+    this.directFlow.compute((x, y) => this.isDirectWalkable(x, y), this.coreTiles);
+    this._directFlowDirty = false;
+  }
 
   computeFlow() {
     this.flow.compute((x, y) => this.isWalkable(x, y), this.coreTiles);
@@ -711,6 +727,14 @@ class Game {
     if (this.buildType && !TowerTuning.isEnabled(this.buildType)) this.setBuildType(null);
     if (this.state === 'playing' || this.state === 'paused') {
       UI.buildSlots(this);
+      UI.updateBuildBar(this);
+      UI.updateTowerPanel(this, true);
+    }
+  }
+
+  // 怪物属性 / 无尽成长曲线被修改：之后生成的敌人与新波次立即按新数值结算；仅刷新界面
+  onMonsterTuningChanged() {
+    if (this.state === 'playing' || this.state === 'paused') {
       UI.updateBuildBar(this);
       UI.updateTowerPanel(this, true);
     }
@@ -942,7 +966,8 @@ class Game {
   // ==================== 事件 ====================
   enemyLeak(e) {
     e.dead = true;
-    this.damageCore(e.def.coreDmg * e.atk);
+    // 漏怪核心伤害使用独立封顶的倍率（e.coreAtk），不随 999 倍攻击倍率无限膨胀
+    this.damageCore(e.def.coreDmg * (e.coreAtk != null ? e.coreAtk : e.atk));
     this.spawnBurst(e.x, e.y, e.def.color, 10, 160, 0.4, 2.5);
     this.stats.leaks++;
   }
@@ -1023,13 +1048,14 @@ class Game {
     }
   }
 
-  // 无尽模式第 n 波的敌人强化倍率（移速 / 攻击还会计入当局已进行的时间），全部存在上限
+  // 无尽模式第 n 波的敌人强化倍率（移速 / 攻击还会计入当局已进行的时间），血量 / 攻击趋近 999 倍上限；漏怪核心伤害单独封顶
   endlessThreat(n) {
     const m = this.time / 60, E = ENDLESS;
     return {
       hp: endlessHpMul(n),
       speed: 1 + endlessRamp(n, m, E.speedCap, E.speedRampTau, E.speedTimeCap, E.speedPerMin),
-      atk: 1 + endlessRamp(n, m, E.atkCap, E.rampTau, E.atkTimeCap, E.atkPerMin),
+      atk: endlessAtkMul(n, m),
+      coreAtk: endlessCoreAtkMul(n),
     };
   }
 
@@ -1041,12 +1067,12 @@ class Game {
     // 战役：血量线性递增；无尽：血量趋近上限，移速 / 攻击随波次与时间提升并封顶，赏金只缓慢追赶
     if (this.isEndless) {
       const th = this.endlessThreat(wi + 1);
-      this.waveHpMul = th.hp; this.waveSpeedMul = th.speed; this.waveAtkMul = th.atk;
+      this.waveHpMul = th.hp; this.waveSpeedMul = th.speed; this.waveAtkMul = th.atk; this.waveCoreAtkMul = th.coreAtk;
       this.waveBountyMul = Math.min(2, 1 + Math.max(0, 0.03 * (wi + 1 - ENDLESS_BOUNTY_FROM)));
     } else {
       this.waveHpMul = L.hpMul * (1 + L.waveScale * wi);
       this.waveBountyMul = L.bountyMul;
-      this.waveSpeedMul = 1; this.waveAtkMul = 1;
+      this.waveSpeedMul = 1; this.waveAtkMul = 1; this.waveCoreAtkMul = 1;
     }
     const wave = this.waveAt(wi);
     const q = this.buildQueue(wi);
@@ -1079,16 +1105,16 @@ class Game {
     return q;
   }
 
-  // 第 n 波的精英规则：无尽随波数提升概率与保底数量并封顶；战役取关卡配置
+  // 第 n 波的精英规则：无尽随波数持续提升概率、保底数量与多词条概率并封顶；战役取关卡配置
   eliteCfg(n) {
     if (this.isEndless) {
       if (n < ELITE.endlessFrom) return null;
-      return {
-        chance: Math.min(ELITE.chanceCap, ELITE.chance + (n - ELITE.endlessFrom) * ELITE.chanceStep),
-        min: Math.min(ELITE.chanceMax, 1 + Math.floor(n / 15)),
-        double: n >= ELITE.doubleFrom ? ELITE.doubleChance : 0,
-        triple: n >= ELITE.tripleFrom ? ELITE.tripleChance : 0,
-      };
+      const t = n - ELITE.endlessFrom;
+      const chance = Math.min(ELITE.chanceCap, ELITE.chance + ELITE.chanceK * Math.sqrt(t));
+      const min = Math.min(ELITE.chanceMax, ELITE.minBase + Math.floor(n / ELITE.minEvery));
+      const double = n >= ELITE.doubleFrom ? Math.min(ELITE.doubleCap, ELITE.doubleChance + (n - ELITE.doubleFrom) * ELITE.doubleStep) : 0;
+      const triple = n >= ELITE.tripleFrom ? Math.min(ELITE.tripleCap, ELITE.tripleChance + (n - ELITE.tripleFrom) * ELITE.tripleStep) : 0;
+      return { chance, min, double, triple };
     }
     const c = this.level.elite;
     if (!c || n < c.from) return null;
@@ -1142,7 +1168,7 @@ class Game {
   threatLabel() {
     const th = this.endlessThreat(this.waveState === 'combat' ? this.waveIdx : this.waveIdx + 1);
     const pct = v => `+${Math.round((v - 1) * 100)}%`;
-    return `血量 ×${th.hp.toFixed(1)} · 移速 ${pct(th.speed)} · 攻击 ${pct(th.atk)}`;
+    return `血量 ×${th.hp.toFixed(1)} · 移速 ${pct(th.speed)} · 攻击 ×${th.atk.toFixed(1)} · 漏怪核心伤害 ×${th.coreAtk.toFixed(2)}`;
   }
 
   // 是否还有下一波（无尽模式始终有）

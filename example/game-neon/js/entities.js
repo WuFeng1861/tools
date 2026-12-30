@@ -17,6 +17,8 @@ class Enemy {
     this.hp = this.maxHp;
     this.speed = d.speed * game.waveSpeedMul;
     this.atk = game.waveAtkMul;
+    // 漏怪时对核心造成的伤害倍率（独立封顶，不随 999 倍攻击倍率一起膨胀）
+    this.coreAtk = game.waveCoreAtkMul != null ? game.waveCoreAtkMul : this.atk;
     this.armor = d.armor || 0;
     this.dirA = 0;
     this.entry = entry || null;
@@ -76,8 +78,8 @@ class Enemy {
   // 几何保证：内墙角距走廊格中心 20√2≈28.28px，碰撞半径<=18px + 8px 偏移 = 26px < 28.28px，过 90° 弯永不撞内角
   steerTarget(game) {
     const gx = tileOf(this.x), gy = tileOf(this.y);
-    if (gx < 0 || gy < 0 || gx >= COLS || gy >= ROWS) return this.entry || { x: game.coreCX, y: game.coreCY };
     if (this.fly) { this._wpValid = false; return { x: game.coreCX, y: game.coreCY }; }
+    if (gx < 0 || gy < 0 || gx >= COLS || gy >= ROWS) return this.entry || { x: game.coreCX, y: game.coreCY };
 
     // 猎杀者 / 自爆虫追击英雄时使用寻路流场目标（黏性点规则相同）
     if (this.def.chaseR && game.chaseFlow.valid && game.hero.alive) {
@@ -90,7 +92,9 @@ class Enemy {
       }
     }
 
-    const d = game.flow.at(gx, gy);
+    // 直冲型地面怪：沿“忽略建筑、只避静态地形”的最短路径直奔核心；挡路建筑由拆建筑逻辑处理
+    const flow = (this.def.pathMode === 'direct' && game.directFlow && game.directFlow.valid) ? game.directFlow : game.flow;
+    const d = flow.at(gx, gy);
     if (d <= 1) {
       // 最后进核心的一步：瞄准“怪物到核心矩形边界的垂直投影点”，确保正对核心面直线进入，
       // 绝不斜插核心大矩形的四角形成死角（核心中心 cx,cy 对角线切入会被 120×120 矩形边缘挡死）
@@ -104,7 +108,7 @@ class Enemy {
         return { x: this.x, y: game.coreCY };
       }
       // 位于对角格：瞄准核心最近的角稍偏内的点沿边缘切向汇入（此处由 flow.next 保证先在相邻格对齐）
-      const n = game.flow.next(gx, gy);
+      const n = flow.next(gx, gy);
       if (n) return { x: tileC(n[0]), y: tileC(n[1]) };
       return { x: game.coreCX, y: game.coreCY };
     }
@@ -112,7 +116,7 @@ class Enemy {
     // 若当前路径点仍有效且未到达（距离 >= 8px），且朝向它的方向仍是沿流场推进（或它在相邻格），继续前往该点
     if (this._wpValid) {
       const wgx = Math.floor(this._wpX / TILE), wgy = Math.floor(this._wpY / TILE);
-      const wd = game.flow.at(wgx, wgy);
+      const wd = flow.at(wgx, wgy);
       // 路径点仍在通往核心的有效路径上，且距离 >= 8px：锁定它继续走
       if (wd >= 0 && dist(this.x, this.y, this._wpX, this._wpY) >= 8) {
         // 防止当前位置本身已贴着墙且路径点穿过墙体（例如刚被分离推偏）：当当前格流场差值相差 <=1 时继续前往
@@ -121,7 +125,7 @@ class Enemy {
     }
 
     // 选择流场下一格作为新路径点
-    const n = game.flow.next(gx, gy);
+    const n = flow.next(gx, gy);
     if (!n) { this._wpValid = false; return { x: game.coreCX, y: game.coreCY }; }
     // 流场重算后，若已到达旧路径点所在格且离新下一格更远，也可直接选新下一格
     this._wpX = tileC(n[0]); this._wpY = tileC(n[1]); this._wpValid = true;
@@ -230,14 +234,20 @@ class Enemy {
         this.summonCd -= dt;
         if (this.summonCd <= 0) { this.summonCd = this.def.summonEvery; game.bossSummon(this); }
       }
-      if (this.def.bldDmg) {
-        const b = game.nearestBuilding(this.x, this.y, this.def.bldRange);
+      // 拆建筑：掠夺者 / 泰坦等主动拆附近建筑；所有开启「拆建筑」的怪会拆掉沿途建筑；
+      // 直冲型（不绕路）只会拆挡在身前 / 贴身阻挡的建筑物
+      const canSiege = this.def.siege || this.def.pathMode === 'direct';
+      if (canSiege && !this.fly) {
+        const b = this.def.pathMode === 'direct'
+          ? this.findBlockingBuilding(game, this.def.bldRange || 48)
+          : game.nearestBuilding(this.x, this.y, this.def.bldRange || 46);
         if (b) {
           this.attacking = b;
           this.attackCd -= dt;
           if (this.attackCd <= 0) {
             this.attackCd = 1;
-            b.takeDamage(this.def.bldDmg * this.atk, game);
+            const dmg = (this.def.bldDmg > 0 ? this.def.bldDmg : 12) * this.atk;
+            b.takeDamage(dmg, game);
             game.spawnBurst(b.cx, b.cy, COLORS.red, 8, 140);
             game.shake(2);
           }
@@ -276,9 +286,9 @@ class Enemy {
     this.applyDisplacement(game, dx, dy);
 
     // 索敌用的“推进度”（越小越接近核心）
-    this.progress = this.fly
-      ? dist(this.x, this.y, game.coreCX, game.coreCY) / TILE
-      : game.flow.at(tileOf(this.x), tileOf(this.y));
+    if (this.fly) this.progress = dist(this.x, this.y, game.coreCX, game.coreCY) / TILE;
+    else if (this.def.pathMode === 'direct' && game.directFlow && game.directFlow.valid) this.progress = game.directFlow.at(tileOf(this.x), tileOf(this.y));
+    else this.progress = game.flow.at(tileOf(this.x), tileOf(this.y));
 
     // 抵达核心
     if (game.coreDist(this.x, this.y) <= this.r + 2) { game.enemyLeak(this); return; }
@@ -292,6 +302,34 @@ class Enemy {
         h.takeDamage((this.def.contact || 8) * this.atk, game);
       }
     }
+  }
+
+  // 直冲型地面怪：找出挡在当前行进方向前方 / 贴身阻挡的建筑（旁边的、身后的建筑不理会）
+  findBlockingBuilding(game, range) {
+    let tx = game.coreCX, ty = game.coreCY;
+    const tgt = this.steerTarget(game);
+    if (tgt && Number.isFinite(tgt.x) && Number.isFinite(tgt.y)) { tx = tgt.x; ty = tgt.y; }
+    let dx = tx - this.x, dy = ty - this.y;
+    let dl = Math.hypot(dx, dy);
+    if (dl < 4) { dx = game.coreCX - this.x; dy = game.coreCY - this.y; dl = Math.hypot(dx, dy) || 1; }
+    const ux = dx / dl, uy = dy / dl;
+    const cr = Math.min(this.r * 0.86, 18);
+    const reach = Math.max(range || 48, cr + 30);
+    let best = null, bestScore = Infinity;
+    for (const t of game.towers) {
+      if (t.dead || t.def.trap || t.def.field) continue;
+      const ox = t.cx - this.x, oy = t.cy - this.y;
+      const fwd = ox * ux + oy * uy;
+      if (fwd < -cr) continue; // 身后的建筑不理会
+      const lat = Math.abs(ox * uy - oy * ux);
+      const d = Math.hypot(ox, oy);
+      // 位于正前方窄锥内（会撞上）或已贴身顶住
+      const blocking = (fwd > 0 && lat < cr + 26 && fwd < reach + 26) || d <= cr + 26;
+      if (!blocking) continue;
+      const score = d - fwd * 0.5;
+      if (score < bestScore) { bestScore = score; best = t; }
+    }
+    return best;
   }
 
   // 体积排队跟车检测：只检查正前方窄锥角（约 ±35°）内的同向/缓行友军，避免拐角处把横穿的同伴误判为前车堵死路口

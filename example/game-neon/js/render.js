@@ -1459,7 +1459,7 @@ class Renderer {
         ctx.fillRect(bx - 1, by + 5, bw + 2, 4);
         ctx.fillStyle = COLORS.lime;
         ctx.fillRect(bx, by + 6, bw * defRatio, 2.2);
-        if (e.fuseActive) this.drawRing(k, ox, oy, ex, ey, 'rgba(255,106,26,0.85)', e.r + 7, 1.6, 0.9, now * 5, [4, 3]);
+        if (e.fuseActive) this.drawRing(k, ox, oy, e.x, e.y, 'rgba(255,106,26,0.85)', e.r + 7, 1.6, 0.9, now * 5, [4, 3]);
       }
       if (e.hp >= e.maxHp) continue;
       const w = Math.max(18, e.r * 2);

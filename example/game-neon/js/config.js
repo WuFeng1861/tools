@@ -453,20 +453,23 @@ function upgradeCost(def, lvl) {
 TowerTuning.load();
 
 // ===================== 敌人 =====================
+// pathMode: 'flow' 沿流场绕开建筑前进；'direct' 无视建筑路线直冲核心（飞行单位恒为 direct）
+// siege: 是否主动拆除附近 / 挡路的建筑；bldDmg = 每秒对建筑造成的伤害（再乘波次攻击倍率），bldRange = 触发拆除的距离
+// 以上字段均可在「怪物属性设置」页面调整，并计入版本指纹
 const ENEMIES = {
-  crawler: { name: '爬行体', hp: 42,   speed: 55,  r: 11, bounty: 6,   coreDmg: 5,  armor: 0,  color: '#ff3b6b' },
-  runner:  { name: '疾影',   hp: 26,   speed: 115, r: 9,  bounty: 6,   coreDmg: 5,  armor: 0,  color: '#ff8c42' },
-  tank:    { name: '重甲兽', hp: 280,  speed: 32,  r: 16, bounty: 18,  coreDmg: 12, armor: 6,  color: '#c93a8c', contact: 14 },
-  flyer:   { name: '浮游刺', hp: 52,   speed: 72,  r: 10, bounty: 8,   coreDmg: 5,  armor: 0,  color: '#b06bff', fly: true },
-  bomber:  { name: '自爆虫', hp: 38,   speed: 88,  r: 10, bounty: 8,   coreDmg: 10, armor: 0,  color: '#ffd23f', explode: 34, explodeR: 80, chaseR: 230 },
-  healer:  { name: '修复者', hp: 95,   speed: 46,  r: 12, bounty: 14,  coreDmg: 5,  armor: 0,  color: '#ff6ef5', heal: 12, healR: 110, healEvery: 1 },
-  hunter:  { name: '猎杀者', hp: 75,   speed: 98,  r: 11, bounty: 10,  coreDmg: 5,  armor: 0,  color: '#ff2a2a', chaseR: 260, contact: 14 },
-  ravager: { name: '掠夺者', hp: 190,  speed: 48,  r: 14, bounty: 16,  coreDmg: 10, armor: 2,  color: '#ff4d4d', bldDmg: 22, bldRange: 52, contact: 10 },
+  crawler: { name: '爬行体', hp: 42,   speed: 55,  r: 11, bounty: 6,   coreDmg: 5,  armor: 0,  color: '#ff3b6b', pathMode: 'direct', siege: true,  bldDmg: 6,  bldRange: 46 },
+  runner:  { name: '疾影',   hp: 26,   speed: 115, r: 9,  bounty: 6,   coreDmg: 5,  armor: 0,  color: '#ff8c42', pathMode: 'direct', siege: true,  bldDmg: 5,  bldRange: 44 },
+  tank:    { name: '重甲兽', hp: 280,  speed: 32,  r: 16, bounty: 18,  coreDmg: 12, armor: 6,  color: '#c93a8c', contact: 14, pathMode: 'direct', siege: true, bldDmg: 14, bldRange: 52 },
+  flyer:   { name: '浮游刺', hp: 52,   speed: 72,  r: 10, bounty: 8,   coreDmg: 5,  armor: 0,  color: '#b06bff', fly: true, pathMode: 'direct', siege: false, bldDmg: 0, bldRange: 0 },
+  bomber:  { name: '自爆虫', hp: 38,   speed: 88,  r: 10, bounty: 8,   coreDmg: 10, armor: 0,  color: '#ffd23f', explode: 34, explodeR: 80, chaseR: 230, pathMode: 'direct', siege: false, bldDmg: 0, bldRange: 0 },
+  healer:  { name: '修复者', hp: 95,   speed: 46,  r: 12, bounty: 14,  coreDmg: 5,  armor: 0,  color: '#ff6ef5', heal: 12, healR: 110, healEvery: 1, pathMode: 'direct', siege: true, bldDmg: 4, bldRange: 42 },
+  hunter:  { name: '猎杀者', hp: 75,   speed: 98,  r: 11, bounty: 10,  coreDmg: 5,  armor: 0,  color: '#ff2a2a', chaseR: 260, contact: 14, pathMode: 'direct', siege: true, bldDmg: 8, bldRange: 46 },
+  ravager: { name: '掠夺者', hp: 190,  speed: 48,  r: 14, bounty: 16,  coreDmg: 10, armor: 2,  color: '#ff4d4d', bldDmg: 22, bldRange: 52, contact: 10, pathMode: 'direct', siege: true },
   // 攻城爆破兽：进入建筑范围(fuseRange)后启动倒计时(fuseTime秒)；倒计时内累计受击伤害达到 defuseDmgForWave(n) 即可拆除引信，
   // 若未被攻击拆引信/击杀导致倒计时归零，则自爆对周围建筑(半径 blastR)造成 blastDmg 伤害。
   // 拆引信阈值随波次增长（第 9 波基础 110，每波 +30）并封顶（defuseCap = 950），避免高波血量膨胀导致无法拆引信或过低阈值被瞬秒无视机制。
-  demolisher: { name: '攻城爆破兽', hp: 130, speed: 46, r: 13, bounty: 20, coreDmg: 12, armor: 2, color: '#ff6a1a', fuseRange: 125, fuseTime: 8, defuseBase: 110, defusePerWave: 30, defuseStartWave: 9, defuseCap: 950, blastR: 92, blastDmg: 85, contact: 8 },
-  boss:    { name: '泰坦',   hp: 2600, speed: 24,  r: 26, bounty: 250, coreDmg: 30, armor: 12, color: '#ff2255', stunRes: 0.75, bldDmg: 60, bldRange: 70, summonEvery: 8, summon: 3, contact: 25 },
+  demolisher: { name: '攻城爆破兽', hp: 130, speed: 46, r: 13, bounty: 20, coreDmg: 12, armor: 2, color: '#ff6a1a', fuseRange: 125, fuseTime: 8, defuseBase: 110, defusePerWave: 30, defuseStartWave: 9, defuseCap: 950, blastR: 92, blastDmg: 85, contact: 8, pathMode: 'direct', siege: false, bldDmg: 0, bldRange: 0 },
+  boss:    { name: '泰坦',   hp: 2600, speed: 24,  r: 26, bounty: 250, coreDmg: 30, armor: 12, color: '#ff2255', stunRes: 0.75, bldDmg: 60, bldRange: 70, summonEvery: 8, summon: 3, contact: 25, pathMode: 'direct', siege: true },
 };
 
 // 计算攻城爆破兽在第 n 波所需的累计受击拆引信伤害（随波次线性增长，封顶 defuseCap）
@@ -497,10 +500,13 @@ const ELITE = {
   bountyMul: 4,
   sizeMul: 1.22,
   endlessFrom: 8,                   // 无尽模式开始出现的波数
-  chanceMax: 3,                     // 每波保底精英数量上限
-  chance: 0.05, chanceCap: 0.10, chanceStep: 0.0015,   // 额外随机概率随波数提升并封顶（后期约 1/7 为精英）
-  doubleFrom: 20, doubleChance: 0.35,                 // 自此波起可能带有双词条
-  tripleFrom: 35, tripleChance: 0.12,                 // 自此波起可能带有三词条
+  // 精英占比随波次持续上升：chance = chance + chanceK × √(波数-endlessFrom)，上限 chanceCap
+  chance: 0.05, chanceK: 0.025, chanceCap: 0.55,
+  // 每波保底精英数量 = minBase + floor(波数 / minEvery)，上限 chanceMax（后期按整体数量比例自然提升）
+  minBase: 1, minEvery: 12, chanceMax: 24,
+  // 双 / 三词条概率同样随波次上升并封顶
+  doubleFrom: 20, doubleChance: 0.35, doubleStep: 0.004, doubleCap: 0.8,
+  tripleFrom: 35, tripleChance: 0.12, tripleStep: 0.003, tripleCap: 0.6,
 };
 const ELITE_AFFIXES = {
   slow: { name: '免疫减速', glyph: '韧', color: COLORS.orange },
@@ -687,15 +693,23 @@ const LEVELS = [
 // ===================== 无尽模式 =====================
 const ENDLESS = {
   endless: true,
-  name: '无尽回廊', sub: 'ENDLESS', desc: '波次永无止境，敌人愈发凶猛但强化存在上限，每 10 波泰坦降临。看你能在八面来敌中坚持多久。',
+  name: '无尽回廊', sub: 'ENDLESS', desc: '波次永无止境，敌人持续强化并逐步逼近极限，最终将无法阻挡。每 10 波泰坦降临。看你能在八面来敌中坚持多久。',
   energy: 300, coreHP: 150,
-  // 第 n 波敌人血量 = S 型曲线：前期保持每波约 ×growth 的热身增速，随后平滑趋近上限 hpCap（不再无限指数增长）
-  hpMul: 1.2, growth: 1.09, hpCap: 64,
-  // 移速 / 攻击强化 = 波次项（快速起效并趋近 speedCap / atkCap）+ 时间项（每分钟累加 perMin，封顶 *TimeCap）
-  // 移速使用独立的 speedRampTau（= 25 × 3），使提高 speedCap 3 倍后初始增速斜率与原曲线一致；攻击仍用 rampTau
-  speedCap: 1.35, atkCap: 0.6, rampTau: 25, speedRampTau: 75,
-  speedTimeCap: 0.12, speedPerMin: 0.006,
+  // 【血量】两段式曲线（在「怪物属性设置 → 无尽成长曲线」可调）：
+  //   1~hpKneeWave 波：沿用原 S 型曲线（早期每波约 ×growth 热身，封顶 hpEarlyCap），保持前期手感不变；
+  //   hpKneeWave 波之后：以对数连续的方式接入 Gompertz 缓坡，每波增速从约 2.7% 缓慢衰减，平滑趋近 hpCap（999×）。
+  //   这样既不会前期暴涨，也不会出现某一波突然必死的硬墙。
+  hpMul: 1.2, growth: 1.09,
+  hpEarlyCap: 64, hpKneeWave: 40, hpCap: 999, hpLateTau: 140,
+  // 【攻击】波次项 = (1 - e^(-(n-1)/atkTau))^atkPower × (atkCap-1)：前期极平缓，后期指数级爬升并渐近 atkCap（999×）；
+  //   另叠加随时间累计的极小加成（atkTimeCap / atkPerMin，前期手感用，后期可忽略）。
+  atkCap: 999, atkTau: 300, atkPower: 3,
   atkTimeCap: 0.3, atkPerMin: 0.015,
+  // 【漏怪核心伤害】单独封顶（coreAtkCap 倍），否则 999× 攻击会让一次漏怪直接秒杀核心
+  coreAtkCap: 4, coreAtkTau: 110,
+  // 移速：波次项快速起效并趋近 speedCap + 时间项每分钟累加 perMin，封顶 speedTimeCap
+  speedCap: 1.35, rampTau: 25, speedRampTau: 75,
+  speedTimeCap: 0.12, speedPerMin: 0.006,
   repairHp: 10,                     // 每次修复核心恢复的完整度
   prep: 35, interPrep: 12,
   towers: TOWER_ORDER.slice(),
@@ -723,7 +737,8 @@ const STRESS_TEST = {
   energy: 999999, coreHP: 500000, buildingHP: 500000,
   hpMul: endlessHpMul(51),
   speedMul: 1 + endlessRamp(51, 30, ENDLESS.speedCap, ENDLESS.speedRampTau, ENDLESS.speedTimeCap, ENDLESS.speedPerMin),
-  atkMul: 1 + endlessRamp(51, 30, ENDLESS.atkCap, ENDLESS.rampTau, ENDLESS.atkTimeCap, ENDLESS.atkPerMin),
+  atkMul: endlessAtkMul(51, 30),
+  coreAtkMul: 1,
   bountyMul: 1, prep: 0, interPrep: 0,
   towers: TOWER_ORDER.slice(),
   portals: [
@@ -755,14 +770,338 @@ const ENDLESS_UNLOCK = { crawler: 1, runner: 2, flyer: 4, tank: 6, bomber: 8, de
 const ENDLESS_FALLBACK = { crawler: 'crawler', runner: 'crawler', flyer: 'runner', bomber: 'flyer', healer: 'crawler', hunter: 'runner', tank: 'crawler', ravager: 'tank', demolisher: 'bomber' };
 const ENDLESS_GAP = { crawler: 0.5, runner: 0.35, flyer: 0.5, bomber: 0.7, healer: 1.6, hunter: 0.8, tank: 1.5, ravager: 1.6, demolisher: 1.4 };
 
-// 第 n 波（从 1 开始）的敌人血量倍率：早期保持温和的指数热身，随后平滑封顶于 hpCap
+// ===================== 怪物数值调校 =====================
+// 玩家在「怪物属性设置」页面修改的怪物属性、行为（是否绕行 / 是否拆建筑）与无尽成长曲线保存在本地（只存与默认值不同的项）。
+// 修改立即生效，并计入版本指纹（机器人 / 进化器据此切换到对应的新版本策略库）。
+const MONSTER_DEFAULTS = JSON.parse(JSON.stringify(ENEMIES));
+const ENDLESS_DEFAULTS = JSON.parse(JSON.stringify(ENDLESS));
+const MONSTER_ORDER = ['crawler', 'runner', 'tank', 'bomber', 'healer', 'hunter', 'ravager', 'demolisher', 'flyer', 'boss'];
+const MONSTER_FIELDS = {
+  hp:            { label: '生命',           unit: '' },
+  speed:         { label: '移速',           unit: 'px/s' },
+  armor:         { label: '护甲',           unit: '点' },
+  coreDmg:       { label: '漏怪核心伤害',   unit: '' },
+  bounty:        { label: '赏金',           unit: '能量' },
+  bldDmg:        { label: '拆建筑伤害 / 秒', unit: '' },
+  bldRange:      { label: '拆建筑触发距离', unit: 'px' },
+  contact:       { label: '接触英雄伤害',   unit: '' },
+  explode:       { label: '自爆英雄伤害',   unit: '' },
+  explodeR:      { label: '自爆半径',       unit: 'px' },
+  chaseR:        { label: '追击英雄距离',   unit: 'px' },
+  heal:          { label: '治疗量 / 次',     unit: '' },
+  healR:         { label: '治疗半径',       unit: 'px' },
+  fuseRange:     { label: '引信触发范围',   unit: 'px' },
+  fuseTime:      { label: '引信倒计时',     unit: '秒', step: 0.5 },
+  defuseBase:    { label: '拆引信基础伤害', unit: '' },
+  defusePerWave: { label: '拆引信每波增量', unit: '' },
+  defuseCap:     { label: '拆引信伤害上限', unit: '' },
+  blastR:        { label: '自爆波及半径',   unit: 'px' },
+  blastDmg:      { label: '自爆建筑伤害',   unit: '' },
+  summonEvery:   { label: '召唤间隔',       unit: '秒', step: 0.5 },
+  summon:        { label: '每次召唤数量',   unit: '个' },
+  stunRes:       { label: '控制抗性',       unit: '%', pct: true },
+};
+const ENDLESS_FIELDS = {
+  hpMul:         { label: '初始血量倍率',       unit: '×', step: 0.05 },
+  growth:        { label: '前期每波血量增速',   unit: '×', step: 0.005 },
+  hpEarlyCap:    { label: '前期血量封顶',       unit: '×' },
+  hpKneeWave:    { label: '后期缓坡起始波',     unit: '波' },
+  hpCap:         { label: '最终血量上限',       unit: '×' },
+  hpLateTau:     { label: '后期缓坡时间常数',   unit: '波' },
+  atkCap:        { label: '攻击最终上限',       unit: '×' },
+  atkTau:        { label: '攻击攀升时间常数',   unit: '波' },
+  atkPower:      { label: '攻击攀升陡度指数',   unit: '', step: 0.1 },
+  atkTimeCap:    { label: '时间项攻击上限',     unit: '×', step: 0.05 },
+  atkPerMin:     { label: '每分钟攻击增量',     unit: '×', step: 0.005 },
+  coreAtkCap:    { label: '漏怪核心伤害上限',   unit: '×' },
+  coreAtkTau:    { label: '核心伤害攀升常数',   unit: '波' },
+  speedCap:      { label: '移速波次上限',       unit: '×', step: 0.05 },
+  speedRampTau:  { label: '移速攀升常数',       unit: '波' },
+  speedTimeCap:  { label: '移速时间项上限',     unit: '×', step: 0.01 },
+  speedPerMin:   { label: '每分钟移速增量',     unit: '×', step: 0.001 },
+};
+const MonsterTuning = {
+  KEY: 'neonBastionMonsterTuning_v1',
+  FORMAT: 'neon-bastion-monster-tuning',
+  overrides: {},  // { 怪物id: { 字段: 值 | pathMode: 'flow'|'direct' | siege: boolean } }
+  growth: {},     // { ENDLESS 字段: 值 } 与默认不同的成长曲线项
+  _fields: null,
+  read(obj, key) { return key.split('.').reduce((o, k) => (o == null ? undefined : o[k]), obj); },
+  fields(type) {
+    if (!this._fields) {
+      this._fields = {};
+      for (const t of MONSTER_ORDER) {
+        const d = MONSTER_DEFAULTS[t], list = [];
+        if (!d) { this._fields[t] = list; continue; }
+        for (const key in MONSTER_FIELDS) {
+          const v = d[key];
+          if (typeof v === 'number' && (v !== 0 || ((key === 'bldDmg' || key === 'bldRange') && !d.fly))) list.push(key);
+        }
+        this._fields[t] = list;
+      }
+    }
+    return this._fields[type] || [];
+  },
+  get(type, key) { return this.read(ENEMIES[type], key); },
+  def(type, key) { return this.read(MONSTER_DEFAULTS[type], key); },
+  isChanged(type, key) {
+    const o = this.overrides[type];
+    return !!(o && Object.prototype.hasOwnProperty.call(o, key));
+  },
+  normalize(v) {
+    v = Number(v);
+    if (!Number.isFinite(v) || v < 0) return null;
+    return Math.round(v * 10000) / 10000;
+  },
+  _clean(type) { const o = this.overrides[type]; if (o && !Object.keys(o).length) delete this.overrides[type]; },
+  // 设置怪物数值字段
+  set(type, key, value) {
+    if (!MONSTER_DEFAULTS[type] || !this.fields(type).includes(key)) return false;
+    const v = this.normalize(value);
+    if (v === null) return false;
+    const o = this.overrides[type] || (this.overrides[type] = {});
+    if (v === this.def(type, key)) delete o[key]; else o[key] = v;
+    this._clean(type);
+    ENEMIES[type][key] = v;
+    this.save();
+    return true;
+  },
+  resetField(type, key) {
+    const o = this.overrides[type];
+    if (o) { delete o[key]; this._clean(type); }
+    ENEMIES[type][key] = this.def(type, key);
+    this.save();
+  },
+  // ---------- 行为：寻路方式 / 是否拆建筑 ----------
+  pathMode(type) {
+    const d = MONSTER_DEFAULTS[type];
+    if (!d) return 'flow';
+    if (d.fly) return 'direct';
+    return this.get(type, 'pathMode') || (d.pathMode || 'flow');
+  },
+  isSiege(type) { return !!this.get(type, 'siege'); },
+  _setBehavior(type, key, value) {
+    const d = MONSTER_DEFAULTS[type];
+    const o = this.overrides[type] || (this.overrides[type] = {});
+    if (value === d[key]) delete o[key]; else o[key] = value;
+    this._clean(type);
+    ENEMIES[type][key] = value;
+    this.save();
+  },
+  // 直冲型地面怪必须能拆掉挡住它的建筑；开启拆建筑时若还没有拆建筑数值则补默认值
+  _ensureSiegeNumbers(type) {
+    const d = MONSTER_DEFAULTS[type];
+    if (!d || d.fly) return;
+    if (!(Number(this.get(type, 'bldDmg')) > 0)) this.set(type, 'bldDmg', 12);
+    if (!(Number(this.get(type, 'bldRange')) > 0)) this.set(type, 'bldRange', 48);
+  },
+  setPathMode(type, mode) {
+    const d = MONSTER_DEFAULTS[type];
+    if (!d || d.fly || (mode !== 'flow' && mode !== 'direct')) return false;
+    this._setBehavior(type, 'pathMode', mode);
+    if (mode === 'direct') {
+      if (d.siege) this._setBehavior(type, 'siege', true);
+      this._ensureSiegeNumbers(type);
+    }
+    return true;
+  },
+  toggleSiege(type) {
+    const d = MONSTER_DEFAULTS[type];
+    if (!d || d.fly) return false;
+    const next = !this.isSiege(type);
+    this._setBehavior(type, 'siege', next);
+    if (next) this._ensureSiegeNumbers(type);
+    return next;
+  },
+  resetType(type) {
+    if (!MONSTER_DEFAULTS[type]) return;
+    delete this.overrides[type];
+    this.applyTowerless(type);
+    this.save();
+  },
+  applyTowerless(type) {
+    const d = MONSTER_DEFAULTS[type], cur = ENEMIES[type];
+    for (const k in d) cur[k] = Array.isArray(d[k]) ? d[k].slice() : d[k];
+    const o = this.overrides[type];
+    if (o) for (const k in o) cur[k] = o[k];
+  },
+  // ---------- 无尽成长曲线 ----------
+  growthDef(key) { return ENDLESS_DEFAULTS[key]; },
+  growthGet(key) { return ENDLESS[key]; },
+  growthChanged(key) { return Object.prototype.hasOwnProperty.call(this.growth, key); },
+  _growthValid(key, raw) {
+    if (!ENDLESS_FIELDS[key] || raw === null || raw === '' || typeof raw === 'boolean') return null;
+    const v = Number(raw);
+    if (!Number.isFinite(v) || v <= 0) return null;
+    return Math.round(v * 10000) / 10000;
+  },
+  setGrowth(key, value) {
+    const v = this._growthValid(key, value);
+    if (v === null) return false;
+    if (v === ENDLESS_DEFAULTS[key]) delete this.growth[key]; else this.growth[key] = v;
+    ENDLESS[key] = v;
+    this.refreshDerived();
+    this.save();
+    return true;
+  },
+  resetGrowthField(key) {
+    delete this.growth[key];
+    if (ENDLESS_DEFAULTS[key] !== undefined) ENDLESS[key] = ENDLESS_DEFAULTS[key];
+    this.refreshDerived();
+    this.save();
+  },
+  resetGrowth() { this.growth = {}; this.apply(); this.save(); },
+  // 压力测试关卡的静态倍率随曲线刷新
+  refreshDerived() {
+    try {
+      if (typeof STRESS_TEST !== 'undefined' && STRESS_TEST) {
+        STRESS_TEST.hpMul = endlessHpMul(51);
+        STRESS_TEST.atkMul = endlessAtkMul(51, 30);
+      }
+    } catch (e) { /* ignore */ }
+  },
+  apply() {
+    for (const t of Object.keys(MONSTER_DEFAULTS)) this.applyTowerless(t);
+    for (const key in ENDLESS_DEFAULTS) if (typeof ENDLESS_DEFAULTS[key] === 'number') ENDLESS[key] = ENDLESS_DEFAULTS[key];
+    for (const key in this.growth) {
+      const v = this._growthValid(key, this.growth[key]);
+      if (v !== null) ENDLESS[key] = v;
+    }
+    this.refreshDerived();
+  },
+  changedCount() {
+    let n = Object.keys(this.growth).length;
+    for (const t in this.overrides) n += Object.keys(this.overrides[t]).length;
+    return n;
+  },
+  save() {
+    try { localStorage.setItem(this.KEY, JSON.stringify({ monsters: this.overrides, growth: this.growth })); } catch (e) { /* 无痕模式等 */ }
+  },
+  // 导入校验后的覆盖数据（不改动 ENEMIES/ENDLESS，须再调用 apply()）
+  _importInto(nextMonsters, nextGrowth, data, countOnly) {
+    let applied = 0, ignored = 0;
+    // 支持 { monsters: {...} }、{ changes: {...} } 以及 MonsterTuning.exportMeta() 的 { overrides: {...} }
+    const src = data && (data.monsters || data.changes || data.overrides);
+    if (src && typeof src === 'object' && !Array.isArray(src)) {
+      for (const type in src) {
+        if (!MONSTER_DEFAULTS[type] || !src[type] || typeof src[type] !== 'object') { ignored++; continue; }
+        const isFly = MONSTER_DEFAULTS[type].fly;
+        for (const key in src[type]) {
+          const raw = src[type][key];
+          if (key === 'pathMode') {
+            if (src[type][key] !== 'flow' && src[type][key] !== 'direct') { ignored++; continue; }
+            if (isFly) continue;
+            if (src[type][key] === MONSTER_DEFAULTS[type].pathMode) { if (nextMonsters[type]) delete nextMonsters[type].pathMode; }
+            else (nextMonsters[type] || (nextMonsters[type] = {})).pathMode = src[type][key];
+            applied++; continue;
+          }
+          if (key === 'siege') {
+            if (typeof raw !== 'boolean' || isFly) { ignored++; continue; }
+            if (raw === !!MONSTER_DEFAULTS[type].siege) { if (nextMonsters[type]) delete nextMonsters[type].siege; }
+            else (nextMonsters[type] || (nextMonsters[type] = {})).siege = raw;
+            applied++; continue;
+          }
+          const v = this.normalize(raw);
+          if (v === null || !this.fields(type).includes(key)) { ignored++; continue; }
+          if (v === this.def(type, key)) { if (nextMonsters[type]) delete nextMonsters[type][key]; }
+          else (nextMonsters[type] || (nextMonsters[type] = {}))[key] = v;
+          applied++;
+        }
+        if (nextMonsters[type] && !Object.keys(nextMonsters[type]).length) delete nextMonsters[type];
+      }
+    }
+    const gsrc = data && data.growth;
+    if (gsrc && typeof gsrc === 'object' && !Array.isArray(gsrc)) {
+      for (const key in gsrc) {
+        const v = this._growthValid(key, gsrc[key]);
+        if (v === null) { ignored++; continue; }
+        if (v === ENDLESS_DEFAULTS[key]) delete nextGrowth[key]; else nextGrowth[key] = v;
+        applied++;
+      }
+    }
+    return { applied, ignored };
+  },
+  exportMeta() {
+    return { overrides: JSON.parse(JSON.stringify(this.overrides)), growth: { ...this.growth } };
+  },
+  exportData() {
+    return {
+      format: this.FORMAT, version: 1, exportedAt: new Date().toISOString(),
+      monsters: JSON.parse(JSON.stringify(this.overrides)), growth: { ...this.growth },
+      defaults: { monsters: JSON.parse(JSON.stringify(MONSTER_DEFAULTS)), growth: { ...ENDLESS_DEFAULTS } },
+    };
+  },
+  // 从快照/导入数据整体替换（游戏内导入用；返回 { applied, ignored } 或 null）
+  importData(data) {
+    if (!data || typeof data !== 'object' || Array.isArray(data)) return null;
+    if (!data.monsters && !data.changes && !data.overrides && !data.growth) return null;
+    const nextM = {}, nextG = {};
+    const r = this._importInto(nextM, nextG, data);
+    this.overrides = nextM; this.growth = nextG;
+    this.apply();
+    this.save();
+    return r;
+  },
+  // 仿真器注入：直接套用机器人/进化器读到的覆盖快照（不读写 localStorage）
+  applySnapshot(meta) {
+    const nextM = {}, nextG = {};
+    if (meta && typeof meta === 'object') this._importInto(nextM, nextG, meta);
+    this.overrides = nextM; this.growth = nextG;
+    this.apply();
+  },
+  load() {
+    try {
+      const d = JSON.parse(localStorage.getItem(this.KEY));
+      if (d && typeof d === 'object' && !Array.isArray(d)) {
+        const nextM = {}, nextG = {};
+        this._importInto(nextM, nextG, d);
+        this.overrides = nextM; this.growth = nextG;
+      }
+    } catch (e) { /* 忽略损坏的数据 */ }
+    this.apply();
+  },
+  resetAll() { this.overrides = {}; this.growth = {}; this.apply(); this.save(); },
+};
+
+// 第 n 波（从 1 开始）的敌人血量倍率：两段式曲线
+//   第 1 段（n ≤ hpKneeWave）：原 S 型曲线，早期每波 ×growth，封顶 hpEarlyCap；
+//   第 2 段（n >  hpKneeWave）：Gompertz 缓坡，从衔接点起以缓慢衰减的百分比增速爬升，平滑趋近 hpCap（最大 999 倍）
 function endlessHpMul(n) {
-  const start = ENDLESS.hpMul, cap = ENDLESS.hpCap;
-  const r = Math.log(ENDLESS.growth) / (1 - start / cap);
-  return cap / (1 + ((cap - start) / start) * Math.exp(-r * Math.max(0, n - 1)));
+  const E = ENDLESS;
+  const nn = Math.max(1, Number(n) || 1);
+  const start = Math.max(0.0001, E.hpMul || 1.2);
+  const earlyCap = Math.max(start, E.hpEarlyCap || E.hpCap || 64);
+  const r = Math.log(Math.max(1.0001, E.growth || 1.09)) / (1 - start / earlyCap);
+  const earlyAt = (k) => earlyCap / (1 + ((earlyCap - start) / start) * Math.exp(-r * k));
+  const knee = Math.max(1, Math.floor(E.hpKneeWave || 40));
+  if (nn <= knee) return earlyAt(nn - 1);
+  const hpKnee = earlyAt(knee - 1);
+  const cap = Math.max(hpKnee, E.hpCap || 999);
+  const tau = Math.max(1, E.hpLateTau || 140);
+  return cap * Math.pow(hpKnee / cap, Math.exp(-(nn - knee) / tau));
 }
 
-// 封顶增幅（用于移速 / 攻击）：波次项按 tau 快速起效并趋近 waveCap，时间项每分钟累加 perMin 至 timeCap
+// 攻击强化（波次项 + 时间项）：幂次缓起，后期平滑逼近 atkCap（最大 999 倍）
+function endlessAtkMul(n, minutes) {
+  const E = ENDLESS;
+  const waveCap = Math.max(0, (E.atkCap != null ? E.atkCap : 1) - 1);
+  const tau = Math.max(1, E.atkTau || 300);
+  const power = Math.max(0.2, E.atkPower || 3);
+  const prog = 1 - Math.exp(-Math.max(0, (Number(n) || 1) - 1) / tau);
+  const wavePart = Math.pow(prog, power) * waveCap;
+  const timePart = Math.min(E.atkTimeCap || 0, Math.max(0, Number(minutes) || 0) * (E.atkPerMin || 0));
+  return 1 + wavePart + timePart;
+}
+
+// 漏怪对核心的伤害倍率（独立于攻击倍率，单独封顶，避免后期一次漏怪直接秒杀核心）
+function endlessCoreAtkMul(n) {
+  const E = ENDLESS;
+  const cap = Math.max(1, E.coreAtkCap || 4);
+  const tau = Math.max(1, E.coreAtkTau || 110);
+  return 1 + (cap - 1) * (1 - Math.exp(-Math.max(0, (Number(n) || 1) - 1) / tau));
+}
+
+// 封顶增幅（用于移速）：波次项按 tau 快速起效并趋近 waveCap，时间项每分钟累加 perMin 至 timeCap
 function endlessRamp(n, minutes, waveCap, tau, timeCap, perMin) {
   return waveCap * (1 - Math.exp(-Math.max(0, n - 1) / tau)) + Math.min(timeCap, Math.max(0, minutes) * perMin);
 }
@@ -806,3 +1145,6 @@ function endlessWave(n) {
   });
   return { name: theme.name, groups };
 }
+
+// 读取本地保存的怪物属性 / 行为 / 成长曲线修改（仅浏览器 localStorage；仿真器在加载源码后通过 applySnapshot 注入）
+MonsterTuning.load();

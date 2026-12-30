@@ -1,0 +1,27 @@
+{
+  "versionKey": "4677964384",
+  "versionScheme": 2,
+  "label": "全启用 | 规则:576181",
+  "tuning": {
+    "overrides": {},
+    "tierOverrides": {},
+    "disabled": {}
+  },
+  "monsters": {
+    "overrides": {},
+    "growth": {}
+  },
+  "rulesHash": "576181f2a1",
+  "createdAt": "2026-12-29T18:55:11.891Z",
+  "updatedAt": "2026-12-29T18:55:11.891Z",
+  "evolution": {
+    "generation": 0,
+    "totalEvaluated": 0,
+    "bestSimWaveEver": 0,
+    "bestSimScoreEver": 0,
+    "lastGenerationAt": null,
+    "eliteGenome": null
+  },
+  "untried": [],
+  "played": []
+}

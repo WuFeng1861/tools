@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>霓虹堡垒 · 策略库面板</title>
+<style>
+  :root {
+    --bg: #070b16;
+    --bg2: #0d1426;
+    --panel: rgba(255, 255, 255, 0.045);
+    --panel-solid: #101a30;
+    --line: rgba(140, 180, 255, 0.16);
+    --text: #e8f0ff;
+    --muted: #8ea3c7;
+    --dim: #64769a;
+    --cyan: #38e8ff;
+    --violet: #a67cff;
+    --pink: #ff5fd2;
+    --green: #45e6a8;
+    --amber: #ffc857;
+    --red: #ff6b7d;
+    --mono: ui-monospace, SFMono-Regular, Consolas, "Cascadia Mono", "JetBrains Mono", monospace;
+    --sans: "Segoe UI", "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: var(--sans);
+    background:
+      radial-gradient(1100px 520px at 12% -8%, rgba(56, 232, 255, 0.13), transparent 60%),
+      radial-gradient(900px 500px at 92% 0%, rgba(166, 124, 255, 0.14), transparent 62%),
+      linear-gradient(180deg, var(--bg) 0%, var(--bg2) 100%);
+    background-attachment: fixed;
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 14px;
+    line-height: 1.55;
+  }
+  .wrap { max-width: 1260px; margin: 0 auto; padding: 26px 22px 60px; }
+  header.hero { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+  .brand h1 { margin: 0; font-size: 25px; letter-spacing: 1px; font-weight: 700; }
+  .brand h1 span { color: var(--cyan); text-shadow: 0 0 18px rgba(56, 232, 255, 0.45); }
+  .brand p { margin: 6px 0 0; color: var(--muted); font-size: 13px; }
+  .hero-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px;
+    border: 1px solid var(--line); background: rgba(10, 18, 36, 0.7); font-size: 12px; color: var(--muted); white-space: nowrap;
+  }
+  .pill b { color: var(--text); font-weight: 600; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--dim); display: inline-block; }
+  .dot.on { background: var(--green); box-shadow: 0 0 8px rgba(69, 230, 168, 0.8); }
+  .dot.warn { background: var(--amber); box-shadow: 0 0 8px rgba(255, 200, 87, 0.7); }
+  .dot.off { background: var(--red); }
+  .btn {
+    border: 1px solid var(--line); background: rgba(255, 255, 255, 0.05); color: var(--text);
+    padding: 6px 12px; border-radius: 8px; font-size: 12.5px; cursor: pointer; transition: all .15s ease;
+    font-family: var(--sans); white-space: nowrap;
+  }
+  .btn:hover { border-color: rgba(56, 232, 255, 0.55); background: rgba(56, 232, 255, 0.1); }
+  .btn.primary { border-color: rgba(56, 232, 255, 0.45); background: linear-gradient(135deg, rgba(56, 232, 255, 0.22), rgba(166, 124, 255, 0.2)); color: #dffaff; font-weight: 600; }
+  .btn.primary:hover { background: linear-gradient(135deg, rgba(56, 232, 255, 0.34), rgba(166, 124, 255, 0.3)); }
+  .btn.danger { border-color: rgba(255, 107, 125, 0.35); color: #ffc4cc; }
+  .btn.danger:hover { background: rgba(255, 107, 125, 0.16); border-color: rgba(255, 107, 125, 0.7); }
+  .btn.ghost { background: transparent; color: var(--muted); }
+  .btn.small { padding: 4px 9px; font-size: 12px; border-radius: 7px; }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; backdrop-filter: blur(8px); }
+  .grid { display: grid; gap: 12px; }
+  .stats { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); margin-bottom: 14px; }
+  .stat { padding: 12px 15px; border-radius: 12px; background: rgba(10, 18, 36, 0.62); border: 1px solid var(--line); }
+  .stat .k { font-size: 11.5px; color: var(--dim); letter-spacing: .5px; text-transform: uppercase; display: flex; align-items: center; gap: 6px; }
+  .stat .v { font-size: 19px; font-weight: 700; margin-top: 4px; color: var(--text); }
+  .stat .v small { font-size: 12px; font-weight: 500; color: var(--muted); margin-left: 4px; }
+  .stat .sub { margin-top: 3px; font-size: 12px; color: var(--muted); }
+
+  .modebar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; padding: 11px 16px; border-radius: 12px; border: 1px solid var(--line); background: rgba(10, 18, 36, 0.6); }
+  .modebar .mode-text { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
+  .modebar .mode-text b { color: var(--text); }
+  .badge { display: inline-flex; align-items: center; padding: 1px 8px; border-radius: 999px; font-size: 11.5px; border: 1px solid transparent; line-height: 1.6; white-space: nowrap; }
+  .badge.cyan { color: #bdf6ff; border-color: rgba(56, 232, 255, 0.35); background: rgba(56, 232, 255, 0.1); }
+  .badge.violet { color: #ded0ff; border-color: rgba(166, 124, 255, 0.4); background: rgba(166, 124, 255, 0.12); }
+  .badge.green { color: #c5ffe7; border-color: rgba(69, 230, 168, 0.35); background: rgba(69, 230, 168, 0.1); }
+  .badge.amber { color: #ffe8b3; border-color: rgba(255, 200, 87, 0.38); background: rgba(255, 200, 87, 0.1); }
+  .badge.pink { color: #ffd3f3; border-color: rgba(255, 95, 210, 0.38); background: rgba(255, 95, 210, 0.1); }
+  .badge.dim { color: var(--muted); border-color: var(--line); background: rgba(255, 255, 255, 0.04); }
+
+  .tabs { display: flex; gap: 6px; margin: 18px 0 12px; border-bottom: 1px solid var(--line); padding-bottom: 0; flex-wrap: wrap; }
+  .tab {
+    border: 1px solid transparent; border-bottom: none; background: transparent; color: var(--muted);
+    padding: 9px 16px 10px; border-radius: 10px 10px 0 0; cursor: pointer; font-size: 13.5px; font-family: var(--sans);
+    position: relative; top: 1px; display: inline-flex; align-items: center; gap: 7px;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--text); background: var(--panel); border-color: var(--line); border-bottom: 1px solid var(--bg2); font-weight: 600; }
+  .tab .count { font-size: 11px; padding: 0 7px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); color: var(--muted); }
+  .tab.active .count { background: rgba(56, 232, 255, 0.18); color: #bdf6ff; }
+
+  .panel-section { margin-bottom: 16px; }
+  .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: rgba(8, 14, 28, 0.55); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; font-size: 11.5px; color: var(--dim); font-weight: 600; letter-spacing: .4px; padding: 10px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; background: rgba(255, 255, 255, 0.025); }
+  td { padding: 10px 12px; border-bottom: 1px solid rgba(140, 180, 255, 0.09); vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  tbody tr:hover { background: rgba(56, 232, 255, 0.045); }
+  tr.detail-row td { background: rgba(4, 8, 18, 0.6); padding: 12px 16px; }
+  tr.detail-row:hover { background: rgba(4, 8, 18, 0.6); }
+  tr[hidden] { display: none; }
+  .rank { font-family: var(--mono); font-size: 12px; color: var(--dim); width: 34px; }
+  .rank.top { color: var(--amber); font-weight: 700; }
+  .sid { font-family: var(--mono); font-size: 12.5px; color: var(--cyan); font-weight: 600; }
+  .sname { color: var(--text); font-size: 12.5px; margin-top: 2px; }
+  .mono { font-family: var(--mono); }
+  .muted { color: var(--muted); }
+  .dim { color: var(--dim); }
+  .big-wave { font-size: 20px; font-weight: 700; font-family: var(--mono); color: var(--amber); line-height: 1; }
+  .big-wave small { font-size: 11px; color: var(--muted); font-weight: 400; margin-left: 2px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 4px; }
+  .chip { display: inline-flex; align-items: center; padding: 1px 7px; border-radius: 6px; font-size: 11.5px; font-family: var(--mono); background: rgba(166, 124, 255, 0.12); border: 1px solid rgba(166, 124, 255, 0.25); color: #ddd0ff; white-space: nowrap; }
+  .chip.g { background: rgba(69, 230, 168, 0.09); border-color: rgba(69, 230, 168, 0.25); color: #bffbe3; }
+  .chip.o { background: rgba(255, 200, 87, 0.09); border-color: rgba(255, 200, 87, 0.25); color: #ffe6ae; }
+  .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+  .empty { padding: 26px 18px; text-align: center; color: var(--muted); }
+  pre.code, pre.json {
+    margin: 0; font-family: var(--mono); font-size: 12px; line-height: 1.55; color: #cfe6ff;
+    background: rgba(3, 7, 16, 0.75); border: 1px solid rgba(140, 180, 255, 0.14); border-radius: 9px;
+    padding: 11px 13px; overflow-x: auto; white-space: pre; max-height: 300px;
+  }
+  pre.json { max-height: 360px; white-space: pre-wrap; word-break: break-word; }
+  .detail-title { font-size: 12px; color: var(--muted); margin: 0 0 7px; display: flex; align-items: center; gap: 8px; }
+
+  .cmd-group { margin-bottom: 18px; }
+  .cmd-group h3 { margin: 0 0 9px; font-size: 14px; color: var(--text); display: flex; align-items: center; gap: 8px; }
+  .cmd-group h3 .num { width: 21px; height: 21px; border-radius: 6px; background: rgba(56, 232, 255, 0.14); border: 1px solid rgba(56, 232, 255, 0.3); color: var(--cyan); font-size: 11.5px; display: inline-flex; align-items: center; justify-content: center; font-family: var(--mono); }
+  .cmd-card { border: 1px solid var(--line); border-radius: 11px; background: rgba(8, 14, 28, 0.55); padding: 11px 13px; margin-bottom: 9px; }
+  .cmd-card .head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 7px; flex-wrap: wrap; }
+  .cmd-card .title { font-size: 13px; font-weight: 600; color: var(--text); }
+  .cmd-card .desc { font-size: 12px; color: var(--muted); margin: 0 0 8px; }
+  .cmd-card .codewrap { display: flex; align-items: flex-start; gap: 8px; }
+  .cmd-card pre.code { flex: 1; padding: 8px 11px; font-size: 12px; }
+  .logs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .logbox { min-width: 0; }
+  .logbox .head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; font-size: 12px; color: var(--muted); }
+  .logbox pre.code { max-height: 120px; white-space: pre-wrap; word-break: break-all; color: #b9d4f2; }
+  .hint { font-size: 12px; color: var(--muted); margin: 8px 2px 0; }
+  .toast {
+    position: fixed; right: 20px; bottom: 22px; z-index: 99; max-width: 420px;
+    padding: 11px 15px; border-radius: 11px; border: 1px solid rgba(56, 232, 255, 0.4);
+    background: rgba(8, 18, 34, 0.96); color: var(--text); font-size: 13px; box-shadow: 0 12px 34px rgba(0, 0, 0, 0.55);
+    opacity: 0; transform: translateY(8px); transition: all .2s ease; pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+  .toast.err { border-color: rgba(255, 107, 125, 0.55); }
+  .toast.ok { border-color: rgba(69, 230, 168, 0.55); }
+  .refresh-note { font-size: 11.5px; color: var(--dim); margin-top: 10px; text-align: right; }
+  @media (max-width: 760px) {
+    .wrap { padding: 16px 12px 50px; }
+    .logs { grid-template-columns: 1fr; }
+    .stat .v { font-size: 17px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <div class="brand">
+      <h1>霓虹堡垒 · <span>策略库面板</span></h1>
+      <p>查看进化策略与实战记录 · 一键切换实战策略 · 命令速查</p>
+    </div>
+    <div class="hero-right">
+      <span class="pill" id="pill-conn"><span class="dot" id="dot-conn"></span><span id="txt-conn">加载中…</span></span>
+      <button class="btn ghost small" id="btn-refresh">刷新</button>
+    </div>
+  </header>
+
+  <div class="grid stats" id="stats"></div>
+  <div class="modebar" id="modebar"></div>
+
+  <div class="tabs" id="tabs">
+    <button class="tab active" data-tab="untried">未实战 Top <span class="count" id="count-untried">0</span></button>
+    <button class="tab" data-tab="played">实战永久档案 <span class="count" id="count-played">0</span></button>
+    <button class="tab" data-tab="commands">命令速查</button>
+  </div>
+
+  <div id="panel-untried" class="panel-section"></div>
+  <div id="panel-played" class="panel-section" hidden></div>
+  <div id="panel-commands" class="panel-section" hidden></div>
+
+  <div class="logs" id="logs" style="margin-top:16px"></div>
+  <div class="refresh-note" id="refresh-note"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script id="snapshot" type="application/json">{"generatedAt":"2026-12-29T21:47:25.062Z","generatedAtLocal":"2026/12/30 05:47:25","currentVersionKey":"8ed08ae6fb","currentVersionLabel":"本地快照 · 改建筑:cryo,emp,graviton,rift等5种 | 禁用:execute | 规则:576181","currentVersionSource":"local","index":{"mode":"auto","selectedStrategyId":null,"activeVersionKey":"1aa658c5b0","updatedAt":"2026-12-29T18:41:42.579Z"},"doc":{"versionKey":"8ed08ae6fb","versionScheme":2,"label":"改建筑:cryo,emp,graviton,rift等5种 | 禁用:execute | 规则:576181","tuning":{"overrides":{"cryo":{"cost":80,"slow":0.3},"emp":{"rate":0.2,"stun":1},"graviton":{"cost":160,"pull":100,"rate":0.15},"rift":{"cost":300,"pct.boss":0.002,"pct.elite":0.005,"pct.normal":0.01,"rate":0.15},"shield":{"cost":250,"range":120,"regen":2,"shield":100}},"tierOverrides":{},"disabled":{"execute":true}},"monsters":{"overrides":{},"growth":{}},"rulesHash":"576181f2a1","createdAt":"2026-12-29T18:28:50.111Z","updatedAt":"2026-12-29T18:40:39.920Z","evolution":{"generation":5,"totalEvaluated":96,"bestSimWaveEver":86,"bestSimScoreEver":21576,"lastGenerationAt":"2026-12-29T18:40:39.920Z","eliteGenome":{"wallPreset":4,"maxWalls":26,"minPortalPath":10,"wallBudgetPerTick":2,"wallKeepEnergy":40,"towerCaps":{"pulse":16,"tesla":20,"missile":40,"laser":34,"rift":12,"execute":4,"cryo":4,"emp":8,"graviton":4,"shield":3,"repair":2,"lava":3,"mire":3,"spore":6,"bomb":0,"mine":0},"typeWeights":{"pulse":1.8,"tesla":1.4,"missile":1.9,"laser":1.5,"rift":0,"execute":0.4,"cryo":0.2,"emp":0.8,"graviton":0.15,"shield":0.15,"repair":0.5,"lava":0.3,"mire":0,"spore":0.3,"bomb":0,"mine":0},"earlyPulseBoost":2.5,"midMissileBoost":0.91,"lateLaserBoost":1.8,"riftMinWave":10,"laserMinWave":5,"missileMinWave":2,"spotCoreDistTarget":3.9,"spotCoreDistPenalty":0.08,"spotPathSafety":0.87,"spotControlSynergy":0.28,"spotSpreadPenalty":0.79,"upgradePriority":0.82,"upgradeSpendRatio":0.47,"maxSaveEnergy":1600,"upgradeCostExp":0.67,"buildCostExp":0.56,"heroUpgradeAggressive":false,"heroLevelTarget":10,"heroCostShare":0.33,"heroMinWaveForHighLv":10,"heroOrbitRadius":130,"heroRetreatHpRatio":0.22,"novaMinEnemies":2,"repairThreshold":0.66,"repairReserveEnergy":180,"enableExecute":true,"executeMinNormals":5,"callEarlyEnabled":true,"callEarlyMinTowers":5}},"untried":[{"id":"u-2cc18692","name":"G4-7","genome":{"wallPreset":4,"maxWalls":26,"minPortalPath":10,"wallBudgetPerTick":2,"wallKeepEnergy":40,"towerCaps":{"pulse":16,"tesla":20,"missile":40,"laser":34,"rift":12,"execute":4,"cryo":4,"emp":8,"graviton":4,"shield":3,"repair":2,"lava":3,"mire":3,"spore":6,"bomb":0,"mine":0},"typeWeights":{"pulse":1.8,"tesla":1.4,"missile":1.9,"laser":1.5,"rift":0,"execute":0.4,"cryo":0.2,"emp":0.8,"graviton":0.15,"shield":0.15,"repair":0.5,"lava":0.3,"mire":0,"spore":0.3,"bomb":0,"mine":0},"earlyPulseBoost":2.5,"midMissileBoost":0.91,"lateLaserBoost":1.8,"riftMinWave":10,"laserMinWave":5,"missileMinWave":2,"spotCoreDistTarget":3.9,"spotCoreDistPenalty":0.08,"spotPathSafety":0.87,"spotControlSynergy":0.28,"spotSpreadPenalty":0.79,"upgradePriority":0.82,"upgradeSpendRatio":0.47,"maxSaveEnergy":1600,"upgradeCostExp":0.67,"buildCostExp":0.56,"heroUpgradeAggressive":false,"heroLevelTarget":10,"heroCostShare":0.33,"heroMinWaveForHighLv":10,"heroOrbitRadius":130,"heroRetreatHpRatio":0.22,"novaMinEnemies":2,"repairThreshold":0.66,"repairReserveEnergy":180,"enableExecute":true,"executeMinNormals":5,"callEarlyEnabled":true,"callEarlyMinTowers":5},"simScore":21576,"simAvgWave":86.3,"simMinWave":86,"simWaves":[86,87,86],"generation":5,"origin":"mutate","createdAt":"2026-12-29T18:40:39.915Z"},{"id":"u-8a001c4a","name":"G4-13","genome":{"wallPreset":2,"maxWalls":30,"minPortalPath":10,"wallBudgetPerTick":2,"wallKeepEnergy":40,"towerCaps":{"pulse":18,"tesla":20,"missile":39,"laser":34,"rift":12,"execute":4,"cryo":4,"emp":8,"graviton":4,"shield":3,"repair":3,"lava":3,"mire":3,"spore":6,"bomb":0,"mine":0},"typeWeights":{"pulse":1.8,"tesla":1.4,"missile":1.9,"laser":1.5,"rift":0,"execute":0.4,"cryo":0.19,"emp":0.8,"graviton":0.15,"shield":0.15,"repair":0.5,"lava":0.3,"mire":0,"spore":0,"bomb":0,"mine":0},"earlyPulseBoost":2.5,"midMissileBoost":0.91,"lateLaserBoost":1.8,"riftMinWave":10,"laserMinWave":5,"missileMinWave":2,"spotCoreDistTarget":4.6,"spotCoreDistPenalty":0.08,"spotPathSafety":0.87,"spotControlSynergy":0.28,"spotSpreadPenalty":0.79,"upgradePriority":0.82,"upgradeSpendRatio":0.25,"maxSaveEnergy":1600,"upgradeCostExp":0.67,"buildCostExp":0.56,"heroUpgradeAggressive":false,"heroLevelTarget":10,"heroCostShare":0.33,"heroMinWaveForHighLv":10,"heroOrbitRadius":130,"heroRetreatHpRatio":0.22,"novaMinEnemies":2,"repairThreshold":0.66,"repairReserveEnergy":119,"enableExecute":true,"executeMinNormals":5,"callEarlyEnabled":true,"callEarlyMinTowers":5},"simScore":18388,"simAvgWave":85,"simMinWave":81,"simWaves":[87,87,81],"generation":5,"origin":"mutate","createdAt":"2026-12-29T18:40:39.915Z"},{"id":"u-2ea4a562","name":"G4-19","genome":{"wallPreset":0,"maxWalls":38,"minPortalPath":10,"wallBudgetPerTick":4,"wallKeepEnergy":80,"towerCaps":{"pulse":18,"tesla":20,"missile":20,"laser":34,"rift":6,"execute":4,"cryo":6,"emp":5,"graviton":2,"shield":2,"repair":5,"lava":10,"mire":3,"spore":3,"bomb":0,"mine":0},"typeWeights":{"pulse":0.5,"tesla":0.5,"missile":1.3,"laser":2.8,"rift":0.5,"execute":1.01,"cryo":0.45,"emp":0.2,"graviton":0.57,"shield":0.6,"repair":0.24,"lava":0,"mire":0.3,"spore":0,"bomb":0,"mine":0},"earlyPulseBoost":1.8,"midMissileBoost":1.11,"lateLaserBoost":1.11,"riftMinWave":6,"laserMinWave":4,"missileMinWave":5,"spotCoreDistTarget":7.6,"spotCoreDistPenalty":0.12,"spotPathSafety":1.61,"spotControlSynergy":0.18,"spotSpreadPenalty":0.39,"upgradePriority":2.41,"upgradeSpendRatio":0.41,"maxSaveEnergy":1600,"upgradeCostExp":0.52,"buildCostExp":0.56,"heroUpgradeAggressive":false,"heroLevelTarget":9,"heroCostShare":0.2,"heroMinWaveForHighLv":16,"heroOrbitRadius":130,"heroRetreatHpRatio":0.4,"novaMinEnemies":2,"repairThreshold":0.72,"repairReserveEnergy":180,"enableExecute":true,"executeMinNormals":5,"callEarlyEnabled":true,"callEarlyMinTowers":5},"simScore":18294,"simAvgWave":84.7,"simMinWave":80,"simWaves":[80,87,87],"generation":5,"origin":"mutate","createdAt":"2026-12-29T18:40:39.915Z"},{"id":"u-eacc67a6","name":"G4-12","genome":{"wallPreset":3,"maxWalls":25,"minPortalPath":10,"wallBudgetPerTick":2,"wallKeepEnergy":80,"towerCaps":{"pulse":22,"tesla":20,"missile":20,"laser":34,"rift":6,"execute":4,"cryo":6,"emp":5,"graviton":2,"shield":3,"repair":3,"lava":3,"mire":3,"spore":3,"bomb":0,"mine":0},"typeWeights":{"pulse":1.8,"tesla":1.4,"missile":1.3,"laser":2.8,"rift":0.5,"execute":1.4,"cryo":0.2,"emp":0.8,"graviton":0.6,"shield":0.15,"repair":0.3,"lava":0.3,"mire":0.3,"spore":0,"bomb":0,"mine":0},"earlyPulseBoost":1.8,"midMissileBoost":0.91,"lateLaserBoost":2.02,"riftMinWave":10,"laserMinWave":5,"missileMinWave":2,"spotCoreDistTarget":4.6,"spotCoreDistPenalty":0.12,"spotPathSafety":1.61,"spotControlSynergy":0.18,"spotSpreadPenalty":0.79,"upgradePriority":0.82,"upgradeSpendRatio":0.41,"maxSaveEnergy":1600,"upgradeCostExp":0.67,"buildCostExp":0.56,"heroUpgradeAggressive":false,"heroLevelTarget":9,"heroCostShare":0.36,"heroMinWaveForHighLv":16,"heroOrbitRadius":130,"heroRetreatHpRatio":0.4,"novaMinEnemies":2,"repairThreshold":0.72,"repairReserveEnergy":180,"enableExecute":true,"executeMinNormals":5,"callEarlyEnabled":true,"callEarlyMinTowers":5},"simScore":15692,"simAvgWave":84.3,"simMinWave":82,"simWaves":[87,84,82],"generation":5,"origin":"crossover","createdAt":"2026-12-29T18:40:39.915Z"},{"id":"u-0dcc6e2e","name":"G4-4","genome":{"wallPreset":0,"maxWalls":38,"minPortalPath":10,"wallBudgetPerTick":4,"wallKeepEnergy":80,"towerCaps":{"pulse":18,"tesla":20,"missile":20,"laser":34,"rift":7,"execute":6,"cryo":6,"emp":6,"graviton":2,"shield":2,"repair":5,"lava":13,"mire":3,"spore":3,"bomb":0,"mine":0},"typeWeights":{"pulse":0.5,"tesla":0.5,"missile":1.3,"laser":2.8,"rift":0.72,"execute":1.4,"cryo":0.45,"emp":0.2,"graviton":0.6,"shield":0.6,"repair":0.3,"lava":0,"mire":0.3,"spore":0,"bomb":0,"mine":0},"earlyPulseBoost":1.91,"midMissileBoost":0.91,"lateLaserBoost":1.11,"riftMinWave":6,"laserMinWave":4,"missileMinWave":2,"spotCoreDistTarget":7.6,"spotCoreDistPenalty":0.12,"spotPathSafety":1.61,"spotControlSynergy":0.18,"spotSpreadPenalty":0.39,"upgradePriority":1.92,"upgradeSpendRatio":0.41,"maxSaveEnergy":1600,"upgradeCostExp":0.52,"buildCostExp":0.56,"heroUpgradeAggressive":false,"heroLevelTarget":9,"heroCostShare":0.29,"heroMinWaveForHighLv":16,"heroOrbitRadius":130,"heroRetreatHpRatio":0.39,"novaMinEnemies":2,"repairThreshold":0.68,"repairReserveEnergy":180,"enableExecute":true,"executeMinNormals":5,"callEarlyEnabled":true,"callEarlyMinTowers":5},"simScore":15679,"simAvgWave":84.3,"simMinWave":82,"simWaves":[84,87,82],"generation":5,"origin":"mutate","createdAt":"2026-12-29T18:40:39.915Z"},{"id":"u-6b969e5b","name":"G3-6","genome":{"wallPreset":0,"maxWalls":38,"minPortalPath":10,"wallBudgetPerTick":4,"wallKeepEnergy":80,"towerCaps":{"pulse":18,"tesla":20,"missile":20,"laser":34,"rift":6,"execute":4,"cryo":6,"emp":5,"graviton":2,"shield":2,"repair":5,"lava":10,"mire":3,"spore":3,"bomb":0,"mine":0},"typeWeights":{"pulse":0.5,"tesla":0.5,"missile":1.3,"laser":2.8,"rift":0.5,"execute":1.4,"cryo":0.45,"emp":0.2,"graviton":0.57,"shield":0.6,"repair":0.24,"lava":0,"mire":0.3,"spore":0,"bomb":0,"mine":0},"earlyPulseBoost":1.69,"midMissileBoost":1.11,"lateLaserBoost":1.11,"riftMinWave":6,"laserMinWave":4,"missileMinWave":5,"spotCoreDistTarget":7.6,"spotCoreDistPenalty":0.12,"spotPathSafety":1.61,"spotControlSynergy":0.18,"spotSpreadPenalty":0.39,"upgradePriority":2.17,"upgradeSpendRatio":0.41,"maxSaveEnergy":1600,"upgradeCostExp":0.52,"buildCostExp":0.56,"heroUpgradeAggressive":false,"heroLevelTarget":9,"heroCostShare":0.27,"heroMinWaveForHighLv":16,"heroOrbitRadius":130,"heroRetreatHpRatio":0.4,"novaMinEnemies":2,"repairThreshold":0.72,"repairReserveEnergy":180,"enableExecute":true,"executeMinNormals":5,"callEarlyEnabled":true,"callEarlyMinTowers":5},"simScore":15373,"simAvgWave":82.3,"simMinWave":80,"simWaves":[80,80,87],"generation":4,"origin":"mutate","createdAt":"2026-12-29T18:37:10.178Z"},{"id":"u-90b002f5","name":"G4-1","genome":{"wallPreset":3,"maxWalls":38,"minPortalPath":10,"wallBudgetPerTick":4,"wallKeepEnergy":80,"towerCaps":{"pulse":18,"tesla":20,"missile":20,"laser":34,"rift":7,"execute":6,"cryo":6,"emp":5,"graviton":1,"shield":2,"repair":6,"lava":10,"mire":3,"spore":3,"bomb":0,"mine":0},"typeWeights":{"pulse":0.5,"tesla":0.5,"missile":1.3,"laser":2.8,"rift":0.9,"execute":1.4,"cryo":0.45,"emp":0.2,"graviton":0.6,"shield":0.6,"repair":0.3,"lava":0,"mire":0.3,"spore":0.43,"bomb":0,"mine":0.72},"earlyPulseBoost":1.91,"midMissileBoost":0.62,"lateLaserBoost":1.11,"riftMinWave":6,"laserMinWave":4,"missileMinWave":2,"spotCoreDistTarget":7.6,"spotCoreDistPenalty":0.12,"spotPathSafety":1.61,"spotControlSynergy":0.12,"spotSpreadPenalty":0.39,"upgradePriority":2.41,"upgradeSpendRatio":0.41,"maxSaveEnergy":1600,"upgradeCostExp":0.52,"buildCostExp":0.56,"heroUpgradeAggressive":false,"heroLevelTarget":9,"heroCostShare":0.29,"heroMinWaveForHighLv":16,"heroOrbitRadius":130,"heroRetreatHpRatio":0.4,"novaMinEnemies":2,"repairThreshold":0.68,"repairReserveEnergy":180,"enableExecute":true,"executeMinNormals":5,"callEarlyEnabled":true,"callEarlyMinTowers":5},"simScore":12810,"simAvgWave":83,"simMinWave":82,"simWaves":[85,82,82],"generation":5,"origin":"mutate","createdAt":"2026-12-29T18:40:39.916Z"},{"id":"u-d06cd82c","name":"G3-2","genome":{"wallPreset":2,"maxWalls":26,"minPortalPath":10,"wallBudgetPerTick":2,"wallKeepEnergy":40,"towerCaps":{"pulse":18,"tesla":20,"missile":40,"laser":34,"rift":12,"execute":4,"cryo":4,"emp":8,"graviton":4,"shield":3,"repair":3,"lava":3,"mire":3,"spore":6,"bomb":0,"mine":0},"typeWeights":{"pulse":1.8,"tesla":1.4,"missile":1.9,"laser":1.5,"rift":0,"execute":0.4,"cryo":0.2,"emp":0.8,"graviton":0.15,"shield":0.15,"repair":0.5,"lava":0.3,"mire":0,"spore":0.3,"bomb":0,"mine":0},"earlyPulseBoost":2.5,"midMissileBoost":0.91,"lateLaserBoost":1.8,"riftMinWave":10,"laserMinWave":5,"missileMinWave":2,"spotCoreDistTarget":4.6,"spotCoreDistPenalty":0.08,"spotPathSafety":0.87,"spotControlSynergy":0.28,"spotSpreadPenalty":0.79,"upgradePriority":0.82,"upgradeSpendRatio":0.47,"maxSaveEnergy":1600,"upgradeCostExp":0.67,"buildCostExp":0.56,"heroUpgradeAggressive":false,"heroLevelTarget":10,"heroCostShare":0.33,"heroMinWaveForHighLv":10,"heroOrbitRadius":130,"heroRetreatHpRatio":0.22,"novaMinEnemies":2,"repairThreshold":0.66,"repairReserveEnergy":180,"enableExecute":true,"executeMinNormals":5,"callEarlyEnabled":true,"callEarlyMinTowers":5},"simScore":12693,"simAvgWave":72,"simMinWave":50,"simWaves":[50,86,80],"generation":4,"origin":"random-explore","createdAt":"2026-12-29T18:37:10.178Z"},{"id":"u-7e2b3d9c","name":"G4-3","genome":{"wallPreset":3,"maxWalls":38,"minPortalPath":10,"wallBudgetPerTick":4,"wallKeepEnergy":80,"towerCaps":{"pulse":18,"tesla":20,"missile":20,"laser":34,"rift":6,"execute":4,"cryo":6,"emp":5,"graviton":2,"shield":2,"repair":5,"lava":10,"mire":3,"spore":3,"bomb":0,"mine":0},"typeWeights":{"pulse":0.5,"tesla":0.55,"missile":1.3,"laser":2.8,"rift":0.5,"execute":1.4,"cryo":0.45,"emp":0.2,"graviton":0.57,"shield":0.6,"repair":0.24,"lava":0,"mire":0.25,"spore":0,"bomb":0,"mine":0},"earlyPulseBoost":2.12,"midMissileBoost":2.39,"lateLaserBoost":1.11,"riftMinWave":6,"laserMinWave":4,"missileMinWave":5,"spotCoreDistTarget":7.6,"spotCoreDistPenalty":0.12,"spotPathSafety":1.61,"spotControlSynergy":0.18,"spotSpreadPenalty":0.39,"upgradePriority":2.41,"upgradeSpendRatio":0.41,"maxSaveEnergy":1600,"upgradeCostExp":0.52,"buildCostExp":0.56,"heroUpgradeAggressive":false,"heroLevelTarget":9,"heroCostShare":0.2,"heroMinWaveForHighLv":16,"heroOrbitRadius":130,"heroRetreatHpRatio":0.4,"novaMinEnemies":2,"repairThreshold":0.72,"repairReserveEnergy":180,"enableExecute":true,"executeMinNormals":5,"callEarlyEnabled":true,"callEarlyMinTowers":5},"simScore":12622,"simAvgWave":81.7,"simMinWave":81,"simWaves":[82,82,81],"generation":5,"origin":"mutate","createdAt":"2026-12-29T18:40:39.916Z"},{"id":"u-07dc56ef","name":"G4-15","genome":{"wallPreset":2,"maxWalls":38,"minPortalPath":10,"wallBudgetPerTick":4,"wallKeepEnergy":80,"towerCaps":{"pulse":18,"tesla":20,"missile":20,"laser":34,"rift":6,"execute":4,"cryo":6,"emp":5,"graviton":2,"shield":2,"repair":7,"lava":10,"mire":3,"spore":3,"bomb":0,"mine":0},"typeWeights":{"pulse":0.5,"tesla":0.5,"missile":1.3,"laser":2.8,"rift":0.5,"execute":1.4,"cryo":0.45,"emp":0.22,"graviton":0.6,"shield":0.6,"repair":0.3,"lava":0,"mire":0.3,"spore":0,"bomb":0,"mine":0},"earlyPulseBoost":1.8,"midMissileBoost":1.34,"lateLaserBoost":1.11,"riftMinWave":6,"laserMinWave":4,"missileMinWave":5,"spotCoreDistTarget":6.2,"spotCoreDistPenalty":0.12,"spotPathSafety":1.61,"spotControlSynergy":0.18,"spotSpreadPenalty":0.39,"upgradePriority":2.41,"upgradeSpendRatio":0.41,"maxSaveEnergy":1600,"upgradeCostExp":0.52,"buildCostExp":0.56,"heroUpgradeAggressive":false,"heroLevelTarget":8,"heroCostShare":0.29,"heroMinWaveForHighLv":16,"heroOrbitRadius":130,"heroRetreatHpRatio":0.4,"novaMinEnemies":2,"repairThreshold":0.72,"repairReserveEnergy":180,"enableExecute":true,"executeMinNormals":5,"callEarlyEnabled":true,"callEarlyMinTowers":5},"simScore":12622,"simAvgWave":81.7,"simMinWave":81,"simWaves":[81,83,81],"generation":5,"origin":"mutate","createdAt":"2026-12-29T18:40:39.916Z"}],"played":[],"evaluation":{"scoreVersion":4,"maxSeconds":2400,"seeds":3,"maxWave":150,"seedList":[1000,1137,1274]}},"live":{"strategy":null,"robotLogAgeMs":null,"evolveLogAgeMs":10921904.291748047,"robotTail":[],"evolveTail":["[02:40:40] 目标版本切换/确定：1aa658c5b0 [改建筑:cryo,emp,graviton,rift等5种 | 禁用:execute | 规则:576181]","[02:40:40] 版本 1aa658c5b0 暂无策略，正在从相似版本迁移 10 个精英种子基因...","[02:45:23] 迁移评估完成：最佳初始种子仿真波次 min=86 avg=86.3 score=21533"]},"bridge":null}</script>
+<script>
+(function () {
+  'use strict';
+
+  var TOWER_CN = {
+    pulse: '脉冲', tesla: '特斯拉', missile: '导弹', laser: '激光', rift: '裂解', execute: '处决',
+    cryo: '冷凝', emp: '电磁', graviton: '引力', shield: '护盾', repair: '维修',
+    lava: '熔岩', mire: '沼泽', spore: '孢子', bomb: '炸弹', mine: '地雷', wall: '墙体'
+  };
+  var WALL_PRESET_CN = ['经典迷宫', '环形堡垒', '四方长蛇', '核心堡垒', '两翼走廊'];
+  var REASON_CN = { defeat: '战败', 'version-switch': '版本切换', 'strategy-switch': '策略切换', 'robot-exit': '机器人退出', recovered: '异常中断恢复' };
+
+  var data = null;
+  var live = false;
+  var activeTab = (location.hash === '#played' || location.hash === '#commands' || location.hash === '#untried') ? location.hash.slice(1) : 'untried';
+  var expanded = new Set();
+  var lastRenderKey = '';
+  var toastTimer = null;
+
+  function $(id) { return document.getElementById(id); }
+  function esc(s) {
+    return String(s === undefined || s === null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  function fmtTime(iso) {
+    if (!iso) return '-';
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return '-';
+    var p = function (n) { return String(n).padStart(2, '0'); };
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+  function fmtAge(ms) {
+    if (ms === null || ms === undefined) return '无日志';
+    if (ms < 15000) return '刚刚';
+    if (ms < 60000) return Math.round(ms / 1000) + ' 秒前';
+    if (ms < 3600000) return Math.round(ms / 60000) + ' 分钟前';
+    return Math.round(ms / 3600000) + ' 小时前';
+  }
+  function toast(msg, type) {
+    var el = $('toast');
+    el.textContent = msg;
+    el.className = 'toast show' + (type ? ' ' + type : '');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.className = 'toast'; }, 4200);
+  }
+  function copyText(text) {
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.left = '-9999px';
+      document.body.appendChild(ta); ta.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      document.body.removeChild(ta);
+      toast(ok ? '已复制到剪贴板' : '复制失败，请手动选择复制', ok ? 'ok' : 'err');
+    }
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(function () { toast('已复制到剪贴板', 'ok'); }, fallback);
+    } else fallback();
+  }
+
+  function parseEmbedded() {
+    var raw = $('snapshot').textContent.trim();
+    if (!raw || raw.indexOf('__SNAPSHOT') === 0) return null;
+    try { return JSON.parse(raw); } catch (e) { return null; }
+  }
+
+  function topWeights(genome) {
+    var tw = (genome && genome.typeWeights) || {};
+    return Object.keys(tw).map(function (k) { return [k, Number(tw[k]) || 0]; })
+      .filter(function (x) { return x[1] > 0; })
+      .sort(function (a, b) { return b[1] - a[1]; }).slice(0, 4);
+  }
+  function chips(list, cls) {
+    return '<div class="chips">' + list.map(function (x) {
+      return '<span class="chip ' + (cls || '') + '">' + esc(x) + '</span>';
+    }).join('') + '</div>';
+  }
+
+  function renderHeader() {
+    var doc = data.doc || {};
+    var evo = doc.evolution || {};
+    var idx = data.index || {};
+    var s = data.live && data.live.strategy;
+    var bridge = data.bridge || {};
+
+    // 连接状态
+    var dot = $('dot-conn'), txt = $('txt-conn');
+    if (live) {
+      dot.className = 'dot on';
+      txt.textContent = '实时连接 · 本地服务';
+    } else {
+      dot.className = 'dot warn';
+      txt.textContent = '静态快照（双击 strategy-panel.bat 开启实时与一键操作）';
+    }
+
+    var robotActive = data.live && data.live.robotLogAgeMs !== null && data.live.robotLogAgeMs < 45000;
+    var evolveActive = data.live && data.live.evolveLogAgeMs !== null && data.live.evolveLogAgeMs < 300000;
+    var gameOnline = !!(bridge && bridge.online);
+    var gameLine = gameOnline && bridge.state
+      ? ('第 ' + bridge.state.wave + ' 波 · 核心 ' + bridge.state.coreHp + '/' + bridge.state.coreMax + ' · 盾 ' + (bridge.state.shield || 0) + ' · 能量 ' + bridge.state.energy)
+      : (gameOnline ? '已连接游戏页面' : (data.bridge === null ? '（静态快照未检测）' : '未检测到游戏桥接'));
+
+    var statCards = [
+      {
+        k: '当前建筑版本', v: '<span class="mono" style="color:var(--cyan)">' + esc(data.currentVersionKey) + '</span>',
+        sub: esc(data.currentVersionLabel || doc.label || ''), badgeHtml: ''
+      },
+      {
+        k: '进化器', v: (evo.generation || 0) + '<small>代 · 累计评估 ' + (evo.totalEvaluated || 0) + ' 次</small>',
+        sub: '<span class="dot ' + (evolveActive ? 'on' : 'warn') + '" style="margin-right:5px"></span>' +
+          (evolveActive ? '运行中' : '可能未运行') + ' · 日志更新 ' + fmtAge(data.live && data.live.evolveLogAgeMs) +
+          ' · 历史最高仿真分 ' + (evo.bestSimScoreEver || 0)
+      },
+      {
+        k: '实战机器人', v: (s ? ('第 ' + s.wave + ' 波') : '未在实战') + '<small>' + (s ? ('策略 ' + esc(s.strategy)) : '') + '</small>',
+        sub: '<span class="dot ' + (robotActive ? 'on' : 'warn') + '" style="margin-right:5px"></span>' +
+          (robotActive ? '运行中' : '可能未运行') + ' · 日志更新 ' + fmtAge(data.live && data.live.robotLogAgeMs) +
+          (s ? (' · 核心 ' + s.coreHp + '/' + s.coreMax + ' · 盾 ' + s.shield + ' · 能量 ' + s.energy) : '')
+      },
+      {
+        k: '游戏页面（桥接）', v: (gameOnline ? '在线' : '离线') + '<small>' + (gameOnline && bridge.state ? ('第 ' + bridge.state.wave + ' 波') : '') + '</small>',
+        sub: esc(gameLine)
+      }
+    ];
+    $('stats').innerHTML = statCards.map(function (c) {
+      return '<div class="stat"><div class="k">' + esc(c.k) + '</div><div class="v">' + c.v + '</div><div class="sub">' + c.sub + '</div></div>';
+    }).join('');
+
+    // 模式栏
+    var modeHtml;
+    if (idx.mode === 'manual' && idx.selectedStrategyId) {
+      modeHtml = '<span class="badge amber">手动模式</span> <span>固定使用 <b class="mono">' + esc(idx.selectedStrategyId) + '</b> 实战</span>' +
+        '<span class="dim">（仅当前版本有效；改了建筑属性/启停导致版本变化会自动回退自动模式）</span>';
+    } else {
+      modeHtml = '<span class="badge green">自动模式</span> <span>优先使用当前版本<b>实战最佳</b>策略；每 3 局主力穿插试打 1 个<b>未实战榜一</b>（若新候选仿真分明显更高会立即试打）</span>';
+    }
+    $('modebar').innerHTML = '<div class="mode-text">' + modeHtml + '</div><div class="actions">' +
+      (idx.mode === 'manual' ? '<button class="btn small primary" data-action="auto">切回自动模式</button>' : '') +
+      '</div>';
+
+    $('count-untried').textContent = (doc.untried || []).length;
+    $('count-played').textContent = (doc.played || []).length;
+  }
+
+  function renderUntried() {
+    var list = (data.doc && data.doc.untried) || [];
+    var idx = data.index || {};
+    if (!list.length) {
+      $('panel-untried').innerHTML = '<div class="card empty">未实战 Top10 为空：进化器还没有产出当前版本的候选策略，等下一代完成即可。</div>';
+      return;
+    }
+    var rows = list.map(function (u, i) {
+      var g = u.genome || {};
+      var wp = WALL_PRESET_CN[g.wallPreset] || ('阵型' + (g.wallPreset || 0));
+      var weights = topWeights(g).map(function (x) { return (TOWER_CN[x[0]] || x[0]) + ' ' + x[1]; });
+      var selected = idx.mode === 'manual' && idx.selectedStrategyId === u.id;
+      var open = expanded.has('u:' + u.id);
+      return '<tr>' +
+        '<td class="rank ' + (i === 0 ? 'top' : '') + '">#' + (i + 1) + '</td>' +
+        '<td><div class="sid">' + esc(u.id) + (selected ? ' <span class="badge amber">当前指定</span>' : '') + '</div><div class="sname">' + esc(u.name) + '</div></td>' +
+        '<td><span class="badge cyan">均 ' + (u.simAvgWave !== undefined ? u.simAvgWave : '-') + ' 波</span> <span class="badge dim">最低 ' + (u.simMinWave !== undefined ? u.simMinWave : '-') + ' 波</span></td>' +
+        '<td><b class="mono" style="color:var(--amber)">' + (u.simScore || 0) + '</b></td>' +
+        '<td>' + esc(wp) + ' · 墙 ' + (g.maxWalls === undefined ? '-' : g.maxWalls) + '<div class="dim" style="font-size:11.5px;margin-top:2px">英雄目标 Lv' + (g.heroLevelTarget === undefined ? '-' : g.heroLevelTarget) + ' · 生成于 ' + fmtTime(u.createdAt) + '</div></td>' +
+        '<td>' + chips(weights) + '</td>' +
+        '<td><div class="actions">' +
+          '<button class="btn small primary" data-action="use" data-id="' + esc(u.id) + '" data-name="' + esc(u.name) + '">投入实战</button>' +
+          '<button class="btn small ghost" data-action="toggle" data-detail="u:' + esc(u.id) + '" data-open-label="收起参数" data-closed-label="完整参数">' + (open ? '收起参数' : '完整参数') + '</button>' +
+        '</div></td>' +
+        '</tr>' +
+        '<tr class="detail-row" data-detail-row="u:' + esc(u.id) + '"' + (open ? '' : ' hidden') + '><td colspan="7">' +
+          '<div class="detail-title">策略完整基因组（genome） · 来源 ' + esc(u.origin || '-') + ' · 第 ' + esc(u.generation || '-') + ' 代</div>' +
+          '<pre class="json">' + esc(JSON.stringify(g, null, 2)) + '</pre>' +
+        '</td></tr>';
+    }).join('');
+    $('panel-untried').innerHTML =
+      '<div class="card" style="padding:0;overflow:hidden">' +
+      '<div style="padding:12px 16px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center">' +
+        '<div><b>未实战 Top 10</b> <span class="muted" style="font-size:12.5px;margin-left:6px">进化器持续更新，只保留当前版本仿真最强的 10 个；被实战后移入右侧永久档案</span></div>' +
+        '<span class="badge violet">评估基准：游戏内 ' + esc((data.doc.evaluation && data.doc.evaluation.maxSeconds) || '-') + 's · ' + esc((data.doc.evaluation && data.doc.evaluation.seeds) || '-') + ' 种子</span>' +
+      '</div>' +
+      '<div class="table-wrap" style="border:none;border-radius:0"><table><thead><tr>' +
+      '<th>#</th><th>策略 ID / 名称</th><th>仿真表现</th><th>评分</th><th>阵型 / 英雄 / 时间</th><th>主力塔权重</th><th>操作</th>' +
+      '</tr></thead><tbody>' + rows + '</tbody></table></div></div>';
+  }
+
+  function renderPlayed() {
+    var list = (data.doc && data.doc.played) || [];
+    var idx = data.index || {};
+    if (!list.length) {
+      $('panel-played').innerHTML = '<div class="card empty">还没有任何策略投入过实战。可在「未实战 Top」里点「投入实战」，或让机器人自动模式自动试打。</div>';
+      return;
+    }
+    var sorted = list.slice().sort(function (a, b) { return (b.bestWave || 0) - (a.bestWave || 0); });
+    var maxWave = sorted[0] ? (sorted[0].bestWave || 0) : 0;
+    var rows = sorted.map(function (p) {
+      var selected = idx.mode === 'manual' && idx.selectedStrategyId === p.id;
+      var open = expanded.has('p:' + p.id);
+      var hist = p.history || [];
+      var isBest = (p.bestWave || 0) > 0 && (p.bestWave || 0) === maxWave;
+      var histHtml = '';
+      if (hist.length) {
+        histHtml = '<div class="detail-title">最近 ' + hist.length + ' 场实战明细</div>' +
+          '<div class="table-wrap"><table><thead><tr><th>波次</th><th>核心</th><th>耗时</th><th>击杀</th><th>结算原因</th><th>时间</th></tr></thead><tbody>' +
+          hist.map(function (h) {
+            return '<tr><td class="mono" style="color:var(--amber);font-weight:600">' + h.wave + '</td><td>' + (h.coreHp || 0) + '/' + (h.maxCoreHp || 150) + '</td><td>' +
+              Math.round(h.time || 0) + 's</td><td>' + (h.kills || 0) + '</td><td><span class="badge dim">' + esc(REASON_CN[h.reason] || h.reason || '-') + '</span></td><td class="dim">' + fmtTime(h.at) + '</td></tr>';
+          }).join('') + '</tbody></table></div>';
+      } else {
+        histHtml = '<div class="muted">暂无已结算的实战对局记录（这一局还没有结束，或对局刚被登记）。</div>';
+      }
+      return '<tr>' +
+        '<td><div class="sid">' + esc(p.id) + (isBest ? ' <span class="badge amber">实战最佳</span>' : '') + (selected ? ' <span class="badge cyan">当前指定</span>' : '') + '</div><div class="sname">' + esc(p.name) + '</div></td>' +
+        '<td><span class="big-wave">' + (p.bestWave || 0) + '<small>波</small></span>' + ((p.bestCoreHp || 0) ? '<div class="dim" style="font-size:11.5px;margin-top:3px">最佳核心 ' + p.bestCoreHp + '/150</div>' : '') + '</td>' +
+        '<td>' + (p.totalRuns || 0) + ' <span class="muted">次</span></td>' +
+        '<td><b class="mono" style="color:var(--muted)">' + (p.simScore || 0) + '</b><div class="dim" style="font-size:11.5px">最低 ' + (p.simMinWave || '-') + ' 波</div></td>' +
+        '<td class="dim" style="font-size:12px">' + fmtTime(p.lastResultAt || p.lastUsedAt) + '</td>' +
+        '<td><div class="actions">' +
+          '<button class="btn small primary" data-action="use" data-id="' + esc(p.id) + '" data-name="' + esc(p.name) + '">投入实战</button>' +
+          '<button class="btn small ghost" data-action="toggle" data-detail="p:' + esc(p.id) + '" data-open-label="收起战绩" data-closed-label="战绩明细 (' + hist.length + ')">' + (open ? '收起战绩' : '战绩明细 (' + hist.length + ')') + '</button>' +
+          '<button class="btn small danger" data-action="delete" data-id="' + esc(p.id) + '" data-name="' + esc(p.name) + '">删除</button>' +
+        '</div></td>' +
+        '</tr>' +
+        '<tr class="detail-row" data-detail-row="p:' + esc(p.id) + '"' + (open ? '' : ' hidden') + '><td colspan="6">' + histHtml + '</td></tr>';
+    }).join('');
+    $('panel-played').innerHTML =
+      '<div class="card" style="padding:0;overflow:hidden">' +
+      '<div style="padding:12px 16px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center">' +
+        '<div><b>实战永久档案</b> <span class="muted" style="font-size:12.5px;margin-left:6px">上过场的策略永久保留，不会因仿真分低被淘汰；只能手动删除</span></div>' +
+        '<span class="badge cyan">共 ' + list.length + ' 个 · 最高实战纪录 ' + maxWave + ' 波</span>' +
+      '</div>' +
+      '<div class="table-wrap" style="border:none;border-radius:0"><table><thead><tr>' +
+      '<th>策略 ID / 名称</th><th>实战最佳</th><th>实战次数</th><th>仿真分</th><th>最近实战</th><th>操作</th>' +
+      '</tr></thead><tbody>' + rows + '</tbody></table></div></div>';
+  }
+
+  function renderCommands() {
+    var vk = data.currentVersionKey || '<版本指纹>';
+    var top = (data.doc.untried && data.doc.untried[0]) ? data.doc.untried[0].id : 'u-xxxxxxxx';
+    var nowSel = (data.index && data.index.selectedStrategyId) || top;
+
+    var groups = [
+      {
+        title: '查看策略配置', items: [
+          { t: '① 查看当前版本的策略列表（最常用）', d: '列出未实战 Top10（仿真均波/最低波/评分/阵型/主力配比）和实战永久档案。也可直接双击 strategy-cli.bat 进菜单。', c: 'node strategy-cli.mjs list' },
+          { t: '② 查看所有建筑版本及各自最高纪录', d: '你改过建筑属性/启停后会产生新版本指纹，这里能看到每个版本分别有几个策略、实战最高记录。', c: 'node strategy-cli.mjs versions' },
+          { t: '③ 查看所有版本的完整策略详情', d: '把每个版本的未实战榜和实战档案全部打印出来。', c: 'node strategy-cli.mjs list --version all' },
+          { t: '④ 查看运行状态（自动/手动模式、当前指定策略）', d: '同时会打印当前版本的策略榜和实战档案。', c: 'node strategy-cli.mjs status' },
+          { t: '⑤ 查看某个策略的完整参数（genome 全部字段）', d: '把 ID 前缀换成你想看的策略，比如上面列表里的 ID。', c: "node -e \"const d=JSON.parse(require('fs').readFileSync('strategies/versions/" + vk + ".json','utf8')); const s=d.untried.concat(d.played).find(x=>x.id.startsWith('" + nowSel.slice(0, 6) + "')); console.log(JSON.stringify(s,null,2))\"" }
+        ]
+      },
+      {
+        title: '使用策略实战', items: [
+          { t: '⑥ 指定某个策略投入实战', d: 'ID 可只输前几位；运行中的机器人会在几秒内结算当前局、开新局，并把该策略从「未实战」移入「实战永久档案」。', c: 'node strategy-cli.mjs use ' + top },
+          { t: '⑦ 直接选当前未实战榜一', d: '快捷指定未实战 Top 的第 1 名。', c: 'node strategy-cli.mjs use top' },
+          { t: '⑧ 切回自动模式', d: '优先用当前版本实战最佳策略，并且每 3 局主力自动穿插试打 1 个未实战榜一。', c: 'node strategy-cli.mjs auto' },
+          { t: '⑨ 启动时直接指定策略', d: '不经过 strategy-cli，直接带着策略启动机器人（3 倍速）。', c: 'node robot.mjs --strategy ' + top + ' --speed 3' },
+          { t: '⑩ 跨版本迁移策略基因', d: '把旧版本的策略复制到当前版本未实战榜（需重新按当前属性评估）。', c: 'node strategy-cli.mjs migrate --from-key <旧版本指纹>' },
+          { t: '⑪ 本地仿真测试某个策略', d: '不占用游戏画面，直接看该策略在当前属性下的仿真表现。', c: 'node test-sim.mjs 4800 150 ' + top }
+        ]
+      },
+      {
+        title: '查看实战记录与日志', items: [
+          { t: '⑫ 查看实战永久档案汇总', d: '同 ①，重点看底部「实战永久档案」部分：最佳波次、核心血量、实战次数、最近实战时间。', c: 'node strategy-cli.mjs list' },
+          { t: '⑬ 查看每条策略最近 20 场战绩明细', d: '含波次、核心、耗时、击杀、结算原因（战败/版本切换/策略切换/机器人退出）与时间。', c: "node -e \"const d=JSON.parse(require('fs').readFileSync('strategies/versions/" + vk + ".json','utf8')); for(const p of d.played) console.log(p.id, p.name, '最佳='+p.bestWave+'波', '次数='+p.totalRuns, JSON.stringify((p.history||[]).slice(0,5)))\"" },
+          { t: '⑭ 实时跟踪机器人日志', d: '看每个波次、当前策略 ID，以及 📝 实战战绩已记入永久档案 的结算记录。', c: 'powershell -NoProfile -Command "Get-Content .\\strategies\\robot.log -Tail 30 -Wait -Encoding UTF8"' },
+          { t: '⑮ 实时跟踪进化器日志', d: '看每一代完成情况、本轮最佳、未实战榜一仿真分和评估耗时。', c: 'powershell -NoProfile -Command "Get-Content .\\strategies\\evolve.log -Tail 30 -Wait -Encoding UTF8"' }
+        ]
+      },
+      {
+        title: '启动 / 停止 / 删除', items: [
+          { t: '⑯ 后台常驻进化器', d: '双击 start-evolve-background.bat 启动（无窗口，日志写 strategies/evolve.log）；双击 stop-evolve.bat 停止。', c: 'start-evolve-background.bat' },
+          { t: '⑰ 启动实战机器人', d: '双击 start-robot.bat（默认 3 倍速，自动读取策略库与建筑属性）。', c: 'start-robot.bat' },
+          { t: '⑱ 限制进化器占用 CPU / 增加种子稳健性', d: '--workers 控制并行线程，--seeds 控制每个候选跑几个随机种子。', c: 'node evolve.mjs --workers 6 --seeds 3' },
+          { t: '⑲ 删除某个策略', d: '支持删除已实战的永久档案（不可恢复）；若删除的是当前手动指定策略，会自动切回自动模式。', c: 'node strategy-cli.mjs delete ' + nowSel },
+          { t: '⑳ 打开本面板（实时刷新 + 一键操作）', d: '双击 strategy-panel.bat，或运行下面命令后访问 http://127.0.0.1:35700 。', c: 'node strategy-panel.mjs --open' }
+        ]
+      },
+      {
+        title: '跨电脑迁移训练数据', items: [
+          { t: '㉑ 在训练用的电脑上打包数据', d: '把 pack-strategies.mjs 拷到那台电脑的 autoRobot 目录，先停掉进化器与机器人再执行；生成 strategies-transfer.zip（含版本策略库、精英池、实战永久档案与属性快照）。', c: 'node pack-strategies.mjs' },
+          { t: '㉒ 在本机用 zip 替换数据', d: '把 strategies-transfer.zip 放到本目录，先停掉进化器与机器人再执行；会自动备份现有数据到 strategies.backup-时间戳 目录后覆盖同名文件，加 --dry-run 可先预览。替换完打开游戏页面让桥接在线，再启动进化器/机器人。', c: 'node restore-strategies.mjs' }
+        ]
+      }
+    ];
+
+    $('panel-commands').innerHTML = groups.map(function (g, gi) {
+      return '<div class="card cmd-group">' +
+        '<h3><span class="num">' + (gi + 1) + '</span>' + esc(g.title) + '</h3>' +
+        g.items.map(function (it) {
+          return '<div class="cmd-card">' +
+            '<div class="head"><span class="title">' + esc(it.t) + '</span></div>' +
+            '<p class="desc">' + esc(it.d) + '</p>' +
+            '<div class="codewrap"><pre class="code">' + esc(it.c) + '</pre>' +
+            '<button class="btn small" data-copy="' + esc(it.c) + '">复制</button></div>' +
+            '</div>';
+        }).join('') +
+        '</div>';
+    }).join('') +
+    '<div class="hint">以上命令均在 <span class="mono">example/game-neon/autoRobot</span> 目录下执行；也可以直接双击同目录的 <span class="mono">strategy-cli.bat</span> 使用中文交互菜单，无需记命令。</div>';
+  }
+
+  function renderLogs() {
+    var lv = data.live || {};
+    var robotLines = (lv.robotTail || []).join('\n');
+    var evolveLines = (lv.evolveTail || []).join('\n');
+    $('logs').innerHTML =
+      '<div class="card logbox"><div class="head"><span>机器人日志（strategies/robot.log）</span><span class="dim">' + fmtAge(lv.robotLogAgeMs) + '</span></div>' +
+        '<pre class="code">' + (esc(robotLines) || '<span class="dim">暂无日志</span>') + '</pre></div>' +
+      '<div class="card logbox"><div class="head"><span>进化器日志（strategies/evolve.log）</span><span class="dim">' + fmtAge(lv.evolveLogAgeMs) + '</span></div>' +
+        '<pre class="code">' + (esc(evolveLines) || '<span class="dim">暂无日志</span>') + '</pre></div>';
+  }
+
+  function applyTabs() {
+    document.querySelectorAll('.tab').forEach(function (b) {
+      b.classList.toggle('active', b.getAttribute('data-tab') === activeTab);
+    });
+    ['untried', 'played', 'commands'].forEach(function (t) {
+      $('panel-' + t).hidden = (t !== activeTab);
+    });
+  }
+
+  function render(force) {
+    if (!data) return;
+    var key = JSON.stringify([data.doc, data.index, data.live && data.live.strategy, data.bridge, live]);
+    if (!force && key === lastRenderKey) return;
+    lastRenderKey = key;
+    renderHeader();
+    renderUntried();
+    renderPlayed();
+    renderCommands();
+    renderLogs();
+    applyTabs();
+    $('refresh-note').textContent = '数据生成时间：' + fmtTime(data.generatedAt) + (live ? '（每 3 秒自动刷新）' : '（静态快照，打开本地服务后可实时刷新）');
+  }
+
+  async function refresh(manual) {
+    if (!live && manual) { /* 再尝试一次连接本地服务 */ }
+    try {
+      var res = await fetch('/api/state', { cache: 'no-store' });
+      if (!res.ok) throw new Error('http ' + res.status);
+      var json = await res.json();
+      data = json;
+      live = true;
+      render(manual);
+    } catch (e) {
+      if (live || manual) {
+        live = false;
+        if (!data) data = parseEmbedded();
+        render(true);
+        if (manual) toast('未连接本地服务：当前为静态快照，请双击 strategy-panel.bat 开启实时刷新与一键操作', 'err');
+      } else {
+        if (!data) { data = parseEmbedded(); }
+        live = false;
+        render(true);
+      }
+    }
+  }
+
+  document.addEventListener('click', async function (e) {
+    var tabBtn = e.target.closest('.tab');
+    if (tabBtn) { activeTab = tabBtn.getAttribute('data-tab'); try { history.replaceState(null, '', '#' + activeTab); } catch (e) {} applyTabs(); return; }
+
+    var copyBtn = e.target.closest('[data-copy]');
+    if (copyBtn) { copyText(copyBtn.getAttribute('data-copy')); return; }
+
+    var actBtn = e.target.closest('[data-action]');
+    if (!actBtn) return;
+    var action = actBtn.getAttribute('data-action');
+
+    if (action === 'toggle') {
+      var key = actBtn.getAttribute('data-detail');
+      var row = document.querySelector('[data-detail-row="' + key.replace(/"/g, '\\"') + '"]');
+      if (!row) return;
+      var nowHidden = row.hidden;
+      row.hidden = !nowHidden;
+      if (nowHidden) expanded.add(key); else expanded.delete(key);
+      actBtn.textContent = nowHidden ? (actBtn.getAttribute('data-open-label') || '收起') : (actBtn.getAttribute('data-closed-label') || '展开');
+      return;
+    }
+
+    if (!live) {
+      toast('静态快照无法执行操作：请双击 strategy-panel.bat 启动本地服务后再点按钮，或复制命令到终端执行', 'err');
+      return;
+    }
+
+    if (action === 'use') {
+      var id = actBtn.getAttribute('data-id');
+      actBtn.disabled = true;
+      try {
+        var r = await fetch('/api/use', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: id }) });
+        var j = await r.json();
+        toast(j.message || (j.ok ? '已指定' : '操作失败'), j.ok ? 'ok' : 'err');
+      } catch (err) { toast('请求失败：' + err.message, 'err'); }
+      actBtn.disabled = false;
+      setTimeout(function () { refresh(true); }, 600);
+    } else if (action === 'auto') {
+      try {
+        var r2 = await fetch('/api/auto', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+        var j2 = await r2.json();
+        toast(j2.message || '已切回自动模式', j2.ok ? 'ok' : 'err');
+      } catch (err) { toast('请求失败：' + err.message, 'err'); }
+      setTimeout(function () { refresh(true); }, 600);
+    } else if (action === 'delete') {
+      var did = actBtn.getAttribute('data-id');
+      var dname = actBtn.getAttribute('data-name') || '';
+      if (!confirm('确认删除策略 [' + did + '] ' + dname + ' ？\n该操作不可恢复（包括其永久实战档案）。')) return;
+      try {
+        var r3 = await fetch('/api/delete', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: did }) });
+        var j3 = await r3.json();
+        toast(j3.message || (j3.ok ? '已删除' : '删除失败'), j3.ok ? 'ok' : 'err');
+      } catch (err) { toast('请求失败：' + err.message, 'err'); }
+      setTimeout(function () { refresh(true); }, 500);
+    }
+  });
+
+  $('btn-refresh').addEventListener('click', function () { refresh(true); });
+
+  // 初始化
+  data = parseEmbedded();
+  if (data) { live = false; render(true); }
+  refresh(false);
+  setInterval(function () { refresh(false); }, 3000);
+})();
+</script>
+</body>
+</html>

@@ -1,51 +1,88 @@
 {
-  "trainedAt": "2026-12-28T21:07:41.674Z",
-  "basedOnTuning": {
-    "changes": {
-      "shield": {
-        "cost": 250,
-        "shield": 100,
-        "regen": 2,
-        "range": 120
-      },
-      "rift": {
-        "pct.elite": 0.005,
-        "pct.boss": 0.002,
-        "pct.normal": 0.01,
-        "rate": 0.15,
-        "cost": 300
-      },
-      "graviton": {
-        "rate": 0.15,
-        "pull": 100,
-        "cost": 160
-      },
-      "emp": {
-        "rate": 0.2,
-        "stun": 1
-      },
-      "cryo": {
-        "cost": 80,
-        "slow": 0.3
-      }
-    },
-    "tierChanges": {},
-    "disabled": {
-      "execute": true
-    }
-  },
-  "bestName": "重特斯拉连锁(首轮领先)",
+  "trainedAt": "2026-12-30T16:32:23.940Z",
+  "source": "evolve.mjs",
+  "versionKey": "1aa658c5b0",
+  "bestName": "精英保留G21",
+  "bestScore": 22235,
   "bestParams": {
-    "upgradeSpendRatio": 0.65,
-    "typeMultipliers": {
-      "missile": 1.2,
-      "laser": 1.2
-    }
+    "wallPreset": 2,
+    "maxWalls": 29,
+    "minPortalPath": 10,
+    "wallBudgetPerTick": 2,
+    "wallKeepEnergy": 41,
+    "towerCaps": {
+      "pulse": 29,
+      "tesla": 14,
+      "missile": 40,
+      "laser": 34,
+      "rift": 10,
+      "execute": 4,
+      "cryo": 5,
+      "emp": 12,
+      "graviton": 4,
+      "shield": 2,
+      "repair": 1,
+      "lava": 3,
+      "mire": 1,
+      "spore": 14,
+      "bomb": 0,
+      "mine": 0
+    },
+    "typeWeights": {
+      "pulse": 1.16,
+      "tesla": 1.27,
+      "missile": 1.52,
+      "laser": 1.38,
+      "rift": 0.43,
+      "execute": 0.72,
+      "cryo": 0.12,
+      "emp": 1.31,
+      "graviton": 0.18,
+      "shield": 0.18,
+      "repair": 0.43,
+      "lava": 0.75,
+      "mire": 0.8,
+      "spore": 0.26,
+      "bomb": 0.57,
+      "mine": 0.15
+    },
+    "earlyPulseBoost": 1.86,
+    "midMissileBoost": 0.8,
+    "lateLaserBoost": 1.69,
+    "riftMinWave": 10,
+    "laserMinWave": 5,
+    "missileMinWave": 3,
+    "spotCoreDistTarget": 5.7,
+    "spotCoreDistPenalty": 0.02,
+    "spotPathSafety": 1.1,
+    "spotControlSynergy": 0.37,
+    "spotSpreadPenalty": 0.79,
+    "upgradePriority": 1.26,
+    "upgradeSpendRatio": 0.45,
+    "maxSaveEnergy": 1600,
+    "upgradeCostExp": 0.75,
+    "buildCostExp": 0.49,
+    "heroUpgradeAggressive": false,
+    "heroLevelTarget": 9,
+    "heroCostShare": 0.26,
+    "heroMinWaveForHighLv": 9,
+    "heroOrbitRadius": 153,
+    "heroRetreatHpRatio": 0.17,
+    "novaMinEnemies": 1,
+    "repairThreshold": 0.85,
+    "repairReserveEnergy": 216,
+    "enableExecute": true,
+    "executeMinNormals": 5,
+    "callEarlyEnabled": true,
+    "callEarlyMinTowers": 3
   },
   "summary": {
-    "state": "playing",
-    "wave": 198,
-    "coreHp": 97,
-    "heroLevel": 10
+    "wave": 90,
+    "minWave": 90,
+    "waves": [
+      90,
+      90,
+      90
+    ]
   }
 }

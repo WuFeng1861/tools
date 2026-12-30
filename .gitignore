@@ -35,3 +35,6 @@ toolbox/_logs/
 
 # 鎵撳寘涓存椂鐩綍
 .tmp-build/
+
+# 霓虹堡垒策略库运行日志
+example/game-neon/autoRobot/strategies/*.log

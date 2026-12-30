@@ -1,0 +1,4685 @@
+{
+  "items": [
+    {
+      "genome": {
+        "wallPreset": 4,
+        "maxWalls": 26,
+        "minPortalPath": 10,
+        "wallBudgetPerTick": 2,
+        "wallKeepEnergy": 40,
+        "towerCaps": {
+          "pulse": 16,
+          "tesla": 20,
+          "missile": 40,
+          "laser": 34,
+          "rift": 12,
+          "execute": 4,
+          "cryo": 4,
+          "emp": 8,
+          "graviton": 4,
+          "shield": 3,
+          "repair": 2,
+          "lava": 3,
+          "mire": 3,
+          "spore": 6,
+          "bomb": 0,
+          "mine": 0
+        },
+        "typeWeights": {
+          "pulse": 1.8,
+          "tesla": 1.4,
+          "missile": 1.9,
+          "laser": 1.5,
+          "rift": 0,
+          "execute": 0.4,
+          "cryo": 0.2,
+          "emp": 0.8,
+          "graviton": 0.15,
+          "shield": 0.15,
+          "repair": 0.5,
+          "lava": 0.3,
+          "mire": 0,
+          "spore": 0.3,
+          "bomb": 0,
+          "mine": 0
+        },
+        "earlyPulseBoost": 2.5,
+        "midMissileBoost": 0.91,
+        "lateLaserBoost": 1.8,
+        "riftMinWave": 10,
+        "laserMinWave": 5,
+        "missileMinWave": 2,
+        "spotCoreDistTarget": 3.9,
+        "spotCoreDistPenalty": 0.08,
+        "spotPathSafety": 0.87,
+        "spotControlSynergy": 0.28,
+        "spotSpreadPenalty": 0.79,
+        "upgradePriority": 0.82,
+        "upgradeSpendRatio": 0.47,
+        "maxSaveEnergy": 1600,
+        "upgradeCostExp": 0.67,
+        "buildCostExp": 0.56,
+        "heroUpgradeAggressive": false,
+        "heroLevelTarget": 10,
+        "heroCostShare": 0.33,
+        "heroMinWaveForHighLv": 10,
+        "heroOrbitRadius": 130,
+        "heroRetreatHpRatio": 0.22,
+        "novaMinEnemies": 2,
+        "repairThreshold": 0.66,
+        "repairReserveEnergy": 180,
+        "enableExecute": true,
+        "executeMinNormals": 5,
+        "callEarlyEnabled": true,
+        "callEarlyMinTowers": 5
+      },
+      "simScore": 21576,
+      "simMinWave": 86,
+      "sourceVersionKey": "8ed08ae6fb",
+      "tuning": {
+        "overrides": {
+          "cryo": {
+            "cost": 80,
+            "slow": 0.3
+          },
+          "emp": {
+            "rate": 0.2,
+            "stun": 1
+          },
+          "graviton": {
+            "cost": 160,
+            "pull": 100,
+            "rate": 0.15
+          },
+          "rift": {
+            "cost": 300,
+            "pct.boss": 0.002,
+            "pct.elite": 0.005,
+            "pct.normal": 0.01,
+            "rate": 0.15
+          },
+          "shield": {
+            "cost": 250,
+            "range": 120,
+            "regen": 2,
+            "shield": 100
+          }
+        },
+        "tierOverrides": {},
+        "disabled": {
+          "execute": true
+        }
+      },
+      "monsters": {
+        "overrides": {},
+        "growth": {}
+      },
+      "rulesHash": "576181f2a1",
+      "updatedAt": "2026-12-29T18:40:39.926Z"
+    },
+    {
+      "genome": {
+        "wallPreset": 2,
+        "maxWalls": 30,
+        "minPortalPath": 10,
+        "wallBudgetPerTick": 2,
+        "wallKeepEnergy": 40,
+        "towerCaps": {
+          "pulse": 18,
+          "tesla": 20,
+          "missile": 39,
+          "laser": 34,
+          "rift": 12,
+          "execute": 4,
+          "cryo": 4,
+          "emp": 8,
+          "graviton": 4,
+          "shield": 3,
+          "repair": 3,
+          "lava": 3,
+          "mire": 3,
+          "spore": 6,
+          "bomb": 0,
+          "mine": 0
+        },
+        "typeWeights": {
+          "pulse": 1.8,
+          "tesla": 1.4,
+          "missile": 1.9,
+          "laser": 1.5,
+          "rift": 0,
+          "execute": 0.4,
+          "cryo": 0.19,
+          "emp": 0.8,
+          "graviton": 0.15,
+          "shield": 0.15,
+          "repair": 0.5,
+          "lava": 0.3,
+          "mire": 0,
+          "spore": 0,
+          "bomb": 0,
+          "mine": 0
+        },
+        "earlyPulseBoost": 2.5,
+        "midMissileBoost": 0.91,
+        "lateLaserBoost": 1.8,
+        "riftMinWave": 10,
+        "laserMinWave": 5,
+        "missileMinWave": 2,
+        "spotCoreDistTarget": 4.6,
+        "spotCoreDistPenalty": 0.08,
+        "spotPathSafety": 0.87,
+        "spotControlSynergy": 0.28,
+        "spotSpreadPenalty": 0.79,
+        "upgradePriority": 0.82,
+        "upgradeSpendRatio": 0.25,
+        "maxSaveEnergy": 1600,
+        "upgradeCostExp": 0.67,
+        "buildCostExp": 0.56,
+        "heroUpgradeAggressive": false,
+        "heroLevelTarget": 10,
+        "heroCostShare": 0.33,
+        "heroMinWaveForHighLv": 10,
+        "heroOrbitRadius": 130,
+        "heroRetreatHpRatio": 0.22,
+        "novaMinEnemies": 2,
+        "repairThreshold": 0.66,
+        "repairReserveEnergy": 119,
+        "enableExecute": true,
+        "executeMinNormals": 5,
+        "callEarlyEnabled": true,
+        "callEarlyMinTowers": 5
+      },
+      "simScore": 18388,
+      "simMinWave": 81,
+      "sourceVersionKey": "8ed08ae6fb",
+      "tuning": {
+        "overrides": {
+          "cryo": {
+            "cost": 80,
+            "slow": 0.3
+          },
+          "emp": {
+            "rate": 0.2,
+            "stun": 1
+          },
+          "graviton": {
+            "cost": 160,
+            "pull": 100,
+            "rate": 0.15
+          },
+          "rift": {
+            "cost": 300,
+            "pct.boss": 0.002,
+            "pct.elite": 0.005,
+            "pct.normal": 0.01,
+            "rate": 0.15
+          },
+          "shield": {
+            "cost": 250,
+            "range": 120,
+            "regen": 2,
+            "shield": 100
+          }
+        },
+        "tierOverrides": {},
+        "disabled": {
+          "execute": true
+        }
+      },
+      "monsters": {
+        "overrides": {},
+        "growth": {}
+      },
+      "rulesHash": "576181f2a1",
+      "updatedAt": "2026-12-29T18:40:39.926Z"
+    },
+    {
+      "genome": {
+        "wallPreset": 0,
+        "maxWalls": 38,
+        "minPortalPath": 10,
+        "wallBudgetPerTick": 4,
+        "wallKeepEnergy": 80,
+        "towerCaps": {
+          "pulse": 18,
+          "tesla": 20,
+          "missile": 20,
+          "laser": 34,
+          "rift": 6,
+          "execute": 4,
+          "cryo": 6,
+          "emp": 5,
+          "graviton": 2,
+          "shield": 2,
+          "repair": 5,
+          "lava": 10,
+          "mire": 3,
+          "spore": 3,
+          "bomb": 0,
+          "mine": 0
+        },
+        "typeWeights": {
+          "pulse": 0.5,
+          "tesla": 0.5,
+          "missile": 1.3,
+          "laser": 2.8,
+          "rift": 0.5,
+          "execute": 1.01,
+          "cryo": 0.45,
+          "emp": 0.2,
+          "graviton": 0.57,
+          "shield": 0.6,
+          "repair": 0.24,
+          "lava": 0,
+          "mire": 0.3,
+          "spore": 0,
+          "bomb": 0,
+          "mine": 0
+        },
+        "earlyPulseBoost": 1.8,
+        "midMissileBoost": 1.11,
+        "lateLaserBoost": 1.11,
+        "riftMinWave": 6,
+        "laserMinWave": 4,
+        "missileMinWave": 5,
+        "spotCoreDistTarget": 7.6,
+        "spotCoreDistPenalty": 0.12,
+        "spotPathSafety": 1.61,
+        "spotControlSynergy": 0.18,
+        "spotSpreadPenalty": 0.39,
+        "upgradePriority": 2.41,
+        "upgradeSpendRatio": 0.41,
+        "maxSaveEnergy": 1600,
+        "upgradeCostExp": 0.52,
+        "buildCostExp": 0.56,
+        "heroUpgradeAggressive": false,
+        "heroLevelTarget": 9,
+        "heroCostShare": 0.2,
+        "heroMinWaveForHighLv": 16,
+        "heroOrbitRadius": 130,
+        "heroRetreatHpRatio": 0.4,
+        "novaMinEnemies": 2,
+        "repairThreshold": 0.72,
+        "repairReserveEnergy": 180,
+        "enableExecute": true,
+        "executeMinNormals": 5,
+        "callEarlyEnabled": true,
+        "callEarlyMinTowers": 5
+      },
+      "simScore": 18294,
+      "simMinWave": 80,
+      "sourceVersionKey": "8ed08ae6fb",
+      "tuning": {
+        "overrides": {
+          "cryo": {
+            "cost": 80,
+            "slow": 0.3
+          },
+          "emp": {
+            "rate": 0.2,
+            "stun": 1
+          },
+          "graviton": {
+            "cost": 160,
+            "pull": 100,
+            "rate": 0.15
+          },
+          "rift": {
+            "cost": 300,
+            "pct.boss": 0.002,
+            "pct.elite": 0.005,
+            "pct.normal": 0.01,
+            "rate": 0.15
+          },
+          "shield": {
+            "cost": 250,
+            "range": 120,
+            "regen": 2,
+            "shield": 100
+          }
+        },
+        "tierOverrides": {},
+        "disabled": {
+          "execute": true
+        }
+      },
+      "monsters": {
+        "overrides": {},
+        "growth": {}
+      },
+      "rulesHash": "576181f2a1",
+      "updatedAt": "2026-12-29T18:40:39.926Z"
+    },
+    {
+      "genome": {
+        "wallPreset": 3,
+        "maxWalls": 25,
+        "minPortalPath": 10,
+        "wallBudgetPerTick": 2,
+        "wallKeepEnergy": 80,
+        "towerCaps": {
+          "pulse": 22,
+          "tesla": 20,
+          "missile": 20,
+          "laser": 34,
+          "rift": 6,
+          "execute": 4,
+          "cryo": 6,
+          "emp": 5,
+          "graviton": 2,
+          "shield": 3,
+          "repair": 3,
+          "lava": 3,
+          "mire": 3,
+          "spore": 3,
+          "bomb": 0,
+          "mine": 0
+        },
+        "typeWeights": {
+          "pulse": 1.8,
+          "tesla": 1.4,
+          "missile": 1.3,
+          "laser": 2.8,
+          "rift": 0.5,
+          "execute": 1.4,
+          "cryo": 0.2,
+          "emp": 0.8,
+          "graviton": 0.6,
+          "shield": 0.15,
+          "repair": 0.3,
+          "lava": 0.3,
+          "mire": 0.3,
+          "spore": 0,
+          "bomb": 0,
+          "mine": 0
+        },
+        "earlyPulseBoost": 1.8,
+        "midMissileBoost": 0.91,
+        "lateLaserBoost": 2.02,
+        "riftMinWave": 10,
+        "laserMinWave": 5,
+        "missileMinWave": 2,
+        "spotCoreDistTarget": 4.6,
+        "spotCoreDistPenalty": 0.12,
+        "spotPathSafety": 1.61,
+        "spotControlSynergy": 0.18,
+        "spotSpreadPenalty": 0.79,
+        "upgradePriority": 0.82,
+        "upgradeSpendRatio": 0.41,
+        "maxSaveEnergy": 1600,
+        "upgradeCostExp": 0.67,
+        "buildCostExp": 0.56,
+        "heroUpgradeAggressive": false,
+        "heroLevelTarget": 9,
+        "heroCostShare": 0.36,
+        "heroMinWaveForHighLv": 16,
+        "heroOrbitRadius": 130,
+        "heroRetreatHpRatio": 0.4,
+        "novaMinEnemies": 2,
+        "repairThreshold": 0.72,
+        "repairReserveEnergy": 180,
+        "enableExecute": true,
+        "executeMinNormals": 5,
+        "callEarlyEnabled": true,
+        "callEarlyMinTowers": 5
+      },
+      "simScore": 15692,
+      "simMinWave": 82,
+      "sourceVersionKey": "8ed08ae6fb",
+      "tuning": {
+        "overrides": {
+          "cryo": {
+            "cost": 80,
+            "slow": 0.3
+          },
+          "emp": {
+            "rate": 0.2,
+            "stun": 1
+          },
+          "graviton": {
+            "cost": 160,
+            "pull": 100,
+            "rate": 0.15
+          },
+          "rift": {
+            "cost": 300,
+            "pct.boss": 0.002,
+            "pct.elite": 0.005,
+            "pct.normal": 0.01,
+            "rate": 0.15
+          },
+          "shield": {
+            "cost": 250,
+            "range": 120,
+            "regen": 2,
+            "shield": 100
+          }
+        },
+        "tierOverrides": {},
+        "disabled": {
+          "execute": true
+        }
+      },
+      "monsters": {
+        "overrides": {},
+        "growth": {}
+      },
+      "rulesHash": "576181f2a1",
+      "updatedAt": "2026-12-29T18:40:39.926Z"
+    },
+    {
+      "genome": {
+        "wallPreset": 0,
+        "maxWalls": 38,
+        "minPortalPath": 10,
+        "wallBudgetPerTick": 4,
+        "wallKeepEnergy": 80,
+        "towerCaps": {
+          "pulse": 18,
+          "tesla": 20,
+          "missile": 20,
+          "laser": 34,
+          "rift": 7,
+          "execute": 6,
+          "cryo": 6,
+          "emp": 6,
+          "graviton": 2,
+          "shield": 2,
+          "repair": 5,
+          "lava": 13,
+          "mire": 3,
+          "spore": 3,
+          "bomb": 0,
+          "mine": 0
+        },
+        "typeWeights": {
+          "pulse": 0.5,
+          "tesla": 0.5,
+          "missile": 1.3,
+          "laser": 2.8,
+          "rift": 0.72,
+          "execute": 1.4,
+          "cryo": 0.45,
+          "emp": 0.2,
+          "graviton": 0.6,
+          "shield": 0.6,
+          "repair": 0.3,
+          "lava": 0,
+          "mire": 0.3,
+          "spore": 0,
+          "bomb": 0,
+          "mine": 0
+        },
+        "earlyPulseBoost": 1.91,
+        "midMissileBoost": 0.91,
+        "lateLaserBoost": 1.11,
+        "riftMinWave": 6,
+        "laserMinWave": 4,
+        "missileMinWave": 2,
+        "spotCoreDistTarget": 7.6,
+        "spotCoreDistPenalty": 0.12,
+        "spotPathSafety": 1.61,
+        "spotControlSynergy": 0.18,
+        "spotSpreadPenalty": 0.39,
+        "upgradePriority": 1.92,
+        "upgradeSpendRatio": 0.41,
+        "maxSaveEnergy": 1600,
+        "upgradeCostExp": 0.52,
+        "buildCostExp": 0.56,
+        "heroUpgradeAggressive": false,
+        "heroLevelTarget": 9,
+        "heroCostShare": 0.29,
+        "heroMinWaveForHighLv": 16,
+        "heroOrbitRadius": 130,
+        "heroRetreatHpRatio": 0.39,
+        "novaMinEnemies": 2,
+        "repairThreshold": 0.68,
+        "repairReserveEnergy": 180,
+        "enableExecute": true,
+        "executeMinNormals": 5,
+        "callEarlyEnabled": true,
+        "callEarlyMinTowers": 5
+      },
+      "simScore": 15679,
+      "simMinWave": 82,
+      "sourceVersionKey": "8ed08ae6fb",
+      "tuning": {
+        "overrides": {
+          "cryo": {
+            "cost": 80,
+            "slow": 0.3
+          },
+          "emp": {
+            "rate": 0.2,
+            "stun": 1
+          },
+          "graviton": {
+            "cost": 160,
+            "pull": 100,
+            "rate": 0.15
+          },
+          "rift": {
+            "cost": 300,
+            "pct.boss": 0.002,
+            "pct.elite": 0.005,
+            "pct.normal": 0.01,
+            "rate": 0.15
+          },
+          "shield": {
+            "cost": 250,
+            "range": 120,
+            "regen": 2,
+            "shield": 100
+          }
+        },
+        "tierOverrides": {},
+        "disabled": {
+          "execute": true
+        }
+      },
+      "monsters": {
+        "overrides": {},
+        "growth": {}
+      },
+      "rulesHash": "576181f2a1",
+      "updatedAt": "2026-12-29T18:40:39.927Z"
+    },
+    {
+      "genome": {
+        "wallPreset": 0,
+        "maxWalls": 38,
+        "minPortalPath": 10,
+        "wallBudgetPerTick": 4,
+        "wallKeepEnergy": 80,
+        "towerCaps": {
+          "pulse": 18,
+          "tesla": 20,
+          "missile": 20,
+          "laser": 34,
+          "rift": 6,
+          "execute": 4,
+          "cryo": 6,
+          "emp": 5,
+          "graviton": 2,
+          "shield": 2,
+          "repair": 5,
+          "lava": 10,
+          "mire": 3,
+          "spore": 3,
+          "bomb": 0,
+          "mine": 0
+        },
+        "typeWeights": {
+          "pulse": 0.5,
+          "tesla": 0.5,
+          "missile": 1.3,
+          "laser": 2.8,
+          "rift": 0.5,
+          "execute": 1.4,
+          "cryo": 0.45,
+          "emp": 0.2,
+          "graviton": 0.57,
+          "shield": 0.6,
+          "repair": 0.24,
+          "lava": 0,
+          "mire": 0.3,
+          "spore": 0,
+          "bomb": 0,
+          "mine": 0
+        },
+        "earlyPulseBoost": 1.69,
+        "midMissileBoost": 1.11,
+        "lateLaserBoost": 1.11,
+        "riftMinWave": 6,
+        "laserMinWave": 4,
+        "missileMinWave": 5,
+        "spotCoreDistTarget": 7.6,
+        "spotCoreDistPenalty": 0.12,
+        "spotPathSafety": 1.61,
+        "spotControlSynergy": 0.18,
+        "spotSpreadPenalty": 0.39,
+        "upgradePriority": 2.17,
+        "upgradeSpendRatio": 0.41,
+        "maxSaveEnergy": 1600,
+        "upgradeCostExp": 0.52,
+        "buildCostExp": 0.56,
+        "heroUpgradeAggressive": false,
+        "heroLevelTarget": 9,
+        "heroCostShare": 0.27,
+        "heroMinWaveForHighLv": 16,
+        "heroOrbitRadius": 130,
+        "heroRetreatHpRatio": 0.4,
+        "novaMinEnemies": 2,
+        "repairThreshold": 0.72,
+        "repairReserveEnergy": 180,
+        "enableExecute": true,
+        "executeMinNormals": 5,
+        "callEarlyEnabled": true,
+        "callEarlyMinTowers": 5
+      },
+      "simScore": 15373,
+      "simMinWave": 80,
+      "sourceVersionKey": "8ed08ae6fb",
+      "tuning": {
+        "overrides": {
+          "cryo": {
+            "cost": 80,
+            "slow": 0.3
+          },
+          "emp": {
+            "rate": 0.2,
+            "stun": 1
+          },
+          "graviton": {
+            "cost": 160,
+            "pull": 100,
+            "rate": 0.15
+          },
+          "rift": {
+            "cost": 300,
+            "pct.boss": 0.002,
+            "pct.elite": 0.005,
+            "pct.normal": 0.01,
+            "rate": 0.15
+          },
+          "shield": {
+            "cost": 250,
+            "range": 120,
+            "regen": 2,
+            "shield": 100
+          }
+        },
+        "tierOverrides": {},
+        "disabled": {
+          "execute": true
+        }
+      },
+      "monsters": {
+        "overrides": {},
+        "growth": {}
+      },
+      "rulesHash": "576181f2a1",
+      "updatedAt": "2026-12-29T18:37:10.190Z"
+    },
+    {
+      "genome": {
+        "wallPreset": 3,
+        "maxWalls": 38,
+        "minPortalPath": 10,
+        "wallBudgetPerTick": 4,
+        "wallKeepEnergy": 80,
+        "towerCaps": {
+          "pulse": 18,
+          "tesla": 20,
+          "missile": 20,
+          "laser": 34,
+          "rift": 7,
+          "execute": 6,
+          "cryo": 6,
+          "emp": 5,
+          "graviton": 1,
+          "shield": 2,
+          "repair": 6,
+          "lava": 10,
+          "mire": 3,
+          "spore": 3,
+          "bomb": 0,
+          "mine": 0
+        },
+        "typeWeights": {
+          "pulse": 0.5,
+          "tesla": 0.5,
+          "missile": 1.3,
+          "laser": 2.8,
+          "rift": 0.9,
+          "execute": 1.4,
+          "cryo": 0.45,
+          "emp": 0.2,
+          "graviton": 0.6,
+          "shield": 0.6,
+          "repair": 0.3,
+          "lava": 0,
+          "mire": 0.3,
+          "spore": 0.43,
+          "bomb": 0,
+          "mine": 0.72
+        },
+        "earlyPulseBoost": 1.91,
+        "midMissileBoost": 0.62,
+        "lateLaserBoost": 1.11,
+        "riftMinWave": 6,
+        "laserMinWave": 4,
+        "missileMinWave": 2,
+        "spotCoreDistTarget": 7.6,
+        "spotCoreDistPenalty": 0.12,
+        "spotPathSafety": 1.61,
+        "spotControlSynergy": 0.12,
+        "spotSpreadPenalty": 0.39,
+        "upgradePriority": 2.41,
+        "upgradeSpendRatio": 0.41,
+        "maxSaveEnergy": 1600,
+        "upgradeCostExp": 0.52,
+        "buildCostExp": 0.56,
+        "heroUpgradeAggressive": false,
+        "heroLevelTarget": 9,
+        "heroCostShare": 0.29,
+        "heroMinWaveForHighLv": 16,
+        "heroOrbitRadius": 130,
+        "heroRetreatHpRatio": 0.4,
+        "novaMinEnemies": 2,
+        "repairThreshold": 0.68,
+        "repairReserveEnergy": 180,
+        "enableExecute": true,
+        "executeMinNormals": 5,
+        "callEarlyEnabled": true,
+        "callEarlyMinTowers": 5
+      },
+      "simScore": 12810,
+      "simMinWave": 82,
+      "sourceVersionKey": "8ed08ae6fb",
+      "tuning": {
+        "overrides": {
+          "cryo": {
+            "cost": 80,
+            "slow": 0.3
+          },
+          "emp": {
+            "rate": 0.2,
+            "stun": 1
+          },
+          "graviton": {
+            "cost": 160,
+            "pull": 100,
+            "rate": 0.15
+          },
+          "rift": {
+            "cost": 300,
+            "pct.boss": 0.002,
+            "pct.elite": 0.005,
+            "pct.normal": 0.01,
+            "rate": 0.15
+          },
+          "shield": {
+            "cost": 250,
+            "range": 120,
+            "regen": 2,
+            "shield": 100
+          }
+        },
+        "tierOverrides": {},
+        "disabled": {
+          "execute": true
+        }
+      },
+      "monsters": {
+        "overrides": {},
+        "growth": {}
+      },
+      "rulesHash": "576181f2a1",
+      "updatedAt": "2026-12-29T18:40:39.927Z"
+    },
+    {
+      "genome": {
+        "wallPreset": 2,
+        "maxWalls": 26,
+        "minPortalPath": 10,
+        "wallBudgetPerTick": 2,
+        "wallKeepEnergy": 40,
+        "towerCaps": {
+          "pulse": 18,
+          "tesla": 20,
+          "missile": 40,
+          "laser": 34,
+          "rift": 12,
+          "execute": 4,
+          "cryo": 4,
+          "emp": 8,
+          "graviton": 4,
+          "shield": 3,
+          "repair": 3,
+          "lava": 3,
+          "mire": 3,
+          "spore": 6,
+          "bomb": 0,
+          "mine": 0
+        },
+        "typeWeights": {
+          "pulse": 1.8,
+          "tesla": 1.4,
+          "missile": 1.9,
+          "laser": 1.5,
+          "rift": 0,
+          "execute": 0.4,
+          "cryo": 0.2,
+          "emp": 0.8,
+          "graviton": 0.15,
+          "shield": 0.15,
+          "repair": 0.5,
+          "lava": 0.3,
+          "mire": 0,
+          "spore": 0.3,
+          "bomb": 0,
+          "mine": 0
+        },
+        "earlyPulseBoost": 2.5,
+        "midMissileBoost": 0.91,
+        "lateLaserBoost": 1.8,
+        "riftMinWave": 10,
+        "laserMinWave": 5,
+        "missileMinWave": 2,
+        "spotCoreDistTarget": 4.6,
+        "spotCoreDistPenalty": 0.08,
+        "spotPathSafety": 0.87,
+        "spotControlSynergy": 0.28,
+        "spotSpreadPenalty": 0.79,
+        "upgradePriority": 0.82,
+        "upgradeSpendRatio": 0.47,
+        "maxSaveEnergy": 1600,
+        "upgradeCostExp": 0.67,
+        "buildCostExp": 0.56,
+        "heroUpgradeAggressive": false,
+        "heroLevelTarget": 10,
+        "heroCostShare": 0.33,
+        "heroMinWaveForHighLv": 10,
+        "heroOrbitRadius": 130,
+        "heroRetreatHpRatio": 0.22,
+        "novaMinEnemies": 2,
+        "repairThreshold": 0.66,
+        "repairReserveEnergy": 180,
+        "enableExecute": true,
+        "executeMinNormals": 5,
+        "callEarlyEnabled": true,
+        "callEarlyMinTowers": 5
+      },
+      "simScore": 12693,
+      "simMinWave": 50,
+      "sourceVersionKey": "8ed08ae6fb",
+      "tuning": {
+        "overrides": {
+          "cryo": {
+            "cost": 80,
+            "slow": 0.3
+          },
+          "emp": {
+            "rate": 0.2,
+            "stun": 1
+          },
+          "graviton": {
+            "cost": 160,
+            "pull": 100,
+            "rate": 0.15
+          },
+          "rift": {
+            "cost": 300,
+            "pct.boss": 0.002,
+            "pct.elite": 0.005,
+            "pct.normal": 0.01,
+            "rate": 0.15
+          },
+          "shield": {
+            "cost": 250,
+            "range": 120,
+            "regen": 2,
+            "shield": 100
+          }
+        },
+        "tierOverrides": {},
+        "disabled": {
+          "execute": true
+        }
+      },
+      "monsters": {
+        "overrides": {},
+        "growth": {}
+      },
+      "rulesHash": "576181f2a1",
+      "updatedAt": "2026-12-29T18:37:10.190Z"
+    },
+    {
+      "genome": {
+        "wallPreset": 3,
+        "maxWalls": 38,
+        "minPortalPath": 10,
+        "wallBudgetPerTick": 4,
+        "wallKeepEnergy": 80,
+        "towerCaps": {
+          "pulse": 18,
+          "tesla": 20,
+          "missile": 20,
+          "laser": 34,
+          "rift": 6,
+          "execute": 4,
+          "cryo": 6,
+          "emp": 5,
+          "graviton": 2,
+          "shield": 2,
+          "repair": 5,
+          "lava": 10,
+          "mire": 3,
+          "spore": 3,
+          "bomb": 0,
+          "mine": 0
+        },
+        "typeWeights": {
+          "pulse": 0.5,
+          "tesla": 0.55,
+          "missile": 1.3,
+          "laser": 2.8,
+          "rift": 0.5,
+          "execute": 1.4,
+          "cryo": 0.45,
+          "emp": 0.2,
+          "graviton": 0.57,
+          "shield": 0.6,
+          "repair": 0.24,
+          "lava": 0,
+          "mire": 0.25,
+          "spore": 0,
+          "bomb": 0,
+          "mine": 0
+        },
+        "earlyPulseBoost": 2.12,
+        "midMissileBoost": 2.39,
+        "lateLaserBoost": 1.11,
+        "riftMinWave": 6,
+        "laserMinWave": 4,
+        "missileMinWave": 5,
+        "spotCoreDistTarget": 7.6,
+        "spotCoreDistPenalty": 0.12,
+        "spotPathSafety": 1.61,
+        "spotControlSynergy": 0.18,
+        "spotSpreadPenalty": 0.39,
+        "upgradePriority": 2.41,
+        "upgradeSpendRatio": 0.41,
+        "maxSaveEnergy": 1600,
+        "upgradeCostExp": 0.52,
+        "buildCostExp": 0.56,
+        "heroUpgradeAggressive": false,
+        "heroLevelTarget": 9,
+        "heroCostShare": 0.2,
+        "heroMinWaveForHighLv": 16,
+        "heroOrbitRadius": 130,
+        "heroRetreatHpRatio": 0.4,
+        "novaMinEnemies": 2,
+        "repairThreshold": 0.72,
+        "repairReserveEnergy": 180,
+        "enableExecute": true,
+        "executeMinNormals": 5,
+        "callEarlyEnabled": true,
+        "callEarlyMinTowers": 5
+      },
+      "simScore": 12622,
+      "simMinWave": 81,
+      "sourceVersionKey": "8ed08ae6fb",
+      "tuning": {
+        "overrides": {
+          "cryo": {
+            "cost": 80,
+            "slow": 0.3
+          },
+          "emp": {
+            "rate": 0.2,
+            "stun": 1
+          },
+          "graviton": {
+            "cost": 160,
+            "pull": 100,
+            "rate": 0.15
+          },
+          "rift": {
+            "cost": 300,
+            "pct.boss": 0.002,
+            "pct.elite": 0.005,
+            "pct.normal": 0.01,
+            "rate": 0.15
+          },
+          "shield": {
+            "cost": 250,
+            "range": 120,
+            "regen": 2,
+            "shield": 100
+          }
+        },
+        "tierOverrides": {},
+        "disabled": {
+          "execute": true
+        }
+      },
+      "monsters": {
+        "overrides": {},
+        "growth": {}
+      },
+      "rulesHash": "576181f2a1",
+      "updatedAt": "2026-12-29T18:40:39.927Z"
+    },
+    {
+      "genome": {
+        "wallPreset": 2,
+        "maxWalls": 38,
+        "minPortalPath": 10,
+        "wallBudgetPerTick": 4,
+        "wallKeepEnergy": 80,
+        "towerCaps": {
+          "pulse": 18,
+          "tesla": 20,
+          "missile": 20,
+          "laser": 34,
+          "rift": 6,
+          "execute": 4,
+          "cryo": 6,
+          "emp": 5,
+          "graviton": 2,
+          "shield": 2,
+          "repair": 7,
+          "lava": 10,
+          "mire": 3,
+          "spore": 3,
+          "bomb": 0,
+          "mine": 0
+        },
+        "typeWeights": {
+          "pulse": 0.5,
+          "tesla": 0.5,
+          "missile": 1.3,
+          "laser": 2.8,
+          "rift": 0.5,
+          "execute": 1.4,
+          "cryo": 0.45,
+          "emp": 0.22,
+          "graviton": 0.6,
+          "shield": 0.6,
+          "repair": 0.3,
+          "lava": 0,
+          "mire": 0.3,
+          "spore": 0,
+          "bomb": 0,
+          "mine": 0
+        },
+        "earlyPulseBoost": 1.8,
+        "midMissileBoost": 1.34,
+        "lateLaserBoost": 1.11,
+        "riftMinWave": 6,
+        "laserMinWave": 4,
+        "missileMinWave": 5,
+        "spotCoreDistTarget": 6.2,
+        "spotCoreDistPenalty": 0.12,
+        "spotPathSafety": 1.61,
+        "spotControlSynergy": 0.18,
+        "spotSpreadPenalty": 0.39,
+        "upgradePriority": 2.41,
+        "upgradeSpendRatio": 0.41,
+        "maxSaveEnergy": 1600,
+        "upgradeCostExp": 0.52,
+        "buildCostExp": 0.56,
+        "heroUpgradeAggressive": false,
+        "heroLevelTarget": 8,
+        "heroCostShare": 0.29,
+        "heroMinWaveForHighLv": 16,
+        "heroOrbitRadius": 130,
+        "heroRetreatHpRatio": 0.4,
+        "novaMinEnemies": 2,
+        "repairThreshold": 0.72,
+        "repairReserveEnergy": 180,
+        "enableExecute": true,
+        "executeMinNormals": 5,
+        "callEarlyEnabled": true,
+        "callEarlyMinTowers": 5
+      },
+      "simScore": 12622,
+      "simMinWave": 81,
+      "sourceVersionKey": "8ed08ae6fb",
+      "tuning": {
+        "overrides": {
+          "cryo": {
+            "cost": 80,
+            "slow": 0.3
+          },
+          "emp": {
+            "rate": 0.2,
+            "stun": 1
+          },
+          "graviton": {
+            "cost": 160,
+            "pull": 100,
+            "rate": 0.15
+          },
+          "rift": {
+            "cost": 300,
+            "pct.boss": 0.002,
+            "pct.elite": 0.005,
+            "pct.normal": 0.01,
+            "rate": 0.15
+          },
+          "shield": {
+            "cost": 250,
+            "range": 120,
+            "regen": 2,
+            "shield": 100
+          }
+        },
+        "tierOverrides": {},
+        "disabled": {
+          "execute": true
+        }
+      },
+      "monsters": {
+        "overrides": {},
+        "growth": {}
+      },
+      "rulesHash": "576181f2a1",
+      "updatedAt": "2026-12-29T18:40:39.927Z"
+    },
+    {
+      "genome": {
+        "wallPreset": 1,
+        "maxWalls": 42,
+        "minPortalPath": 10,
+        "wallBudgetPerTick": 4,
+        "wallKeepEnergy": 80,
+        "towerCaps": {
+          "pulse": 18,
+          "tesla": 20,
+          "missile": 20,
+          "laser": 34,
+          "rift": 6,
+          "execute": 4,
+          "cryo": 6,
+          "emp": 5,
+          "graviton": 2,
+          "shield": 2,
+          "repair": 5,
+          "lava": 10,
+          "mire": 3,
+          "spore": 3,
+          "bomb": 0,
+          "mine": 0
+        },
+        "typeWeights": {
+          "pulse": 0.65,
+          "tesla": 0.5,
+          "missile": 1.3,
+          "laser": 2.8,
+          "rift": 0.5,
+          "execute": 0,
+          "cryo": 0.45,
+          "emp": 0.2,
+          "graviton": 0.6,
+          "shield": 0.6,
+          "repair": 0.3,
+          "lava": 0.73,
+          "mire": 0.3,
+          "spore": 0,
+          "bomb": 0,
+          "mine": 0
+        },
+        "earlyPulseBoost": 1.8,
+        "midMissileBoost": 0.91,
+        "lateLaserBoost": 1.11,
+        "riftMinWave": 6,
+        "laserMinWave": 4,
+        "missileMinWave": 5,
+        "spotCoreDistTarget": 7.6,
+        "spotCoreDistPenalty": 0.12,
+        "spotPathSafety": 1.61,
+        "spotControlSynergy": 0.18,
+        "spotSpreadPenalty": 0.39,
+        "upgradePriority": 2.41,
+        "upgradeSpendRatio": 0.41,
+        "maxSaveEnergy": 1600,
+        "upgradeCostExp": 0.52,
+        "buildCostExp": 0.56,
+        "heroUpgradeAggressive": false,
+        "heroLevelTarget": 9,
+        "heroCostShare": 0.29,
+        "heroMinWaveForHighLv": 16,
+        "heroOrbitRadius": 130,
+        "heroRetreatHpRatio": 0.28,
+        "novaMinEnemies": 2,
+        "repairThreshold": 0.72,
+        "repairReserveEnergy": 180,
+        "enableExecute": true,
+        "executeMinNormals": 5,
+        "callEarlyEnabled": true,
+        "callEarlyMinTowers": 5
+      },
+      "simScore": 12578,
+      "simMinWave": 79,
+      "sourceVersionKey": "8ed08ae6fb",
+      "tuning": {
+        "overrides": {
+          "cryo": {
+            "cost": 80,
+            "slow": 0.3
+          },
+          "emp": {
+            "rate": 0.2,
+            "stun": 1
+          },
+          "graviton": {
+            "cost": 160,
+            "pull": 100,
+            "rate": 0.15
+          },
+          "rift": {
+            "cost": 300,
+            "pct.boss": 0.002,
+            "pct.elite": 0.005,
+            "pct.normal": 0.01,
+            "rate": 0.15
+          },
+          "shield": {
+            "cost": 250,
+            "range": 120,
+            "regen": 2,
+            "shield": 100
+          }
+        },
+        "tierOverrides": {},
+        "disabled": {
+          "execute": true
+        }
+      },
+      "monsters": {
+        "overrides": {},
+        "growth": {}
+      },
+      "rulesHash": "576181f2a1",
+      "updatedAt": "2026-12-29T18:40:39.927Z"
+    },
+    {
+      "genome": {
+        "wallPreset": 3,
+        "maxWalls": 38,
+        "minPortalPath": 10,
+        "wallBudgetPerTick": 4,
+        "wallKeepEnergy": 80,
+        "towerCaps": {
+          "pulse": 18,
+          "tesla": 20,
+          "missile": 20,
+          "laser": 34,
+          "rift": 6,
+          "execute": 4,
+          "cryo": 6,
+          "emp": 5,
+          "graviton": 2,
+          "shield": 2,
+          "repair": 5,
+          "lava": 10,
+          "mire": 3,
+          "spore": 3,
+          "bomb": 0,
+          "mine": 0
+        },
+        "typeWeights": {
+          "pulse": 0.5,
+          "tesla": 0.5,
+          "missile": 1.3,
+          "laser": 2.8,
+          "rift": 0.5,
+          "execute": 1.4,
+          "cryo": 0.45,
+          "emp": 0.2,
+          "graviton": 0.6,
+          "shield": 0.6,
+          "repair": 0.3,
+          "lava": 0,
+          "mire": 0.3,
+          "spore": 0,
+          "bomb": 0,
+          "mine": 0
+        },
+        "earlyPulseBoost": 1.8,
+        "midMissileBoost": 0.91,
+        "lateLaserBoost": 1.11,
+        "riftMinWave": 6,
+        "laserMinWave": 4,
+        "missileMinWave": 5,
+        "spotCoreDistTarget": 7.6,
+        "spotCoreDistPenalty": 0.12,
+        "spotPathSafety": 1.61,
+        "spotControlSynergy": 0.18,
+        "spotSpreadPenalty": 0.39,
+        "upgradePriority": 2.41,
+        "upgradeSpendRatio": 0.41,
+        "maxSaveEnergy": 1600,
+        "upgradeCostExp": 0.52,
+        "buildCostExp": 0.56,
+        "heroUpgradeAggressive": false,
+        "heroLevelTarget": 9,
+        "heroCostShare": 0.29,
+        "heroMinWaveForHighLv": 16,
+        "heroOrbitRadius": 130,
+        "heroRetreatHpRatio": 0.4,
+        "novaMinEnemies": 2,
+        "repairThreshold": 0.72,
+        "repairReserveEnergy": 180,
+        "enableExecute": true,
+        "executeMinNormals": 5,
+        "callEarlyEnabled": true,
+        "callEarlyMinTowers": 5
+      },
+      "simScore": 12467,
+      "simMinWave": 80,
+      "sourceVersionKey": "8ed08ae6fb",
+      "tuning": {
+        "overrides": {
+          "cryo": {
+            "cost": 80,
+            "slow": 0.3
+          },
+          "emp": {
+            "rate": 0.2,
+            "stun": 1
+          },
+          "graviton": {
+            "cost": 160,
+            "pull": 100,
+            "rate": 0.15
+          },
+          "rift": {
+            "cost": 300,
+            "pct.boss": 0.002,
+            "pct.elite": 0.005,
+            "pct.normal": 0.01,
+            "rate": 0.15
+          },
+          "shield": {
+            "cost": 250,
+            "range": 120,
+            "regen": 2,
+            "shield": 100
+          }
+        },
+        "tierOverrides": {},
+        "disabled": {
+          "execute": true
+        }
+      },
+      "monsters": {
+        "overrides": {},
+        "growth": {}
+      },
+      "rulesHash": "576181f2a1",
+      "updatedAt": "2026-12-29T18:32:04.862Z"
+    },
+    {
+      "genome": {
+        "wallPreset": 3,
+        "maxWalls": 38,
+        "minPortalPath": 10,
+        "wallBudgetPerTick": 4,
+        "wallKeepEnergy": 80,
+        "towerCaps": {
+          "pulse": 18,
+          "tesla": 20,
+          "missile": 20,
+          "laser": 34,
+          "rift": 7,
+          "execute": 6,
+          "cryo": 6,
+          "emp": 5,
+          "graviton": 2,
+          "shield": 2,
+          "repair": 5,
+          "lava": 10,
+          "mire": 3,
+          "spore": 3,
+          "bomb": 0,
+          "mine": 0
+        },
+        "typeWeights": {
+          "pulse": 0.5,
+          "tesla": 0.5,
+          "missile": 1.3,
+          "laser": 2.8,
+          "rift": 0.72,
+          "execute": 1.4,
+          "cryo": 0.45,
+          "emp": 0.2,
+          "graviton": 0.6,
+          "shield": 0.6,
+          "repair": 0.3,
+          "lava": 0,
+          "mire": 0.3,
+          "spore": 0,
+          "bomb": 0,
+          "mine": 0
+        },
+        "earlyPulseBoost": 1.91,
+        "midMissileBoost": 0.91,
+        "lateLaserBoost": 1.11,
+        "riftMinWave": 6,
+        "laserMinWave": 4,
+        "missileMinWave": 2,
+        "spotCoreDistTarget": 7.6,
+        "spotCoreDistPenalty": 0.12,
+        "spotPathSafety": 1.61,
+        "spotControlSynergy": 0.18,
+        "spotSpreadPenalty": 0.39,
+        "upgradePriority": 2.41,
+        "upgradeSpendRatio": 0.41,
+        "maxSaveEnergy": 1600,
+        "upgradeCostExp": 0.52,
+        "buildCostExp": 0.56,
+        "heroUpgradeAggressive": false,
+        "heroLevelTarget": 9,
+        "heroCostShare": 0.29,
+        "heroMinWaveForHighLv": 16,
+        "heroOrbitRadius": 130,
+        "heroRetreatHpRatio": 0.4,
+        "novaMinEnemies": 2,
+        "repairThreshold": 0.68,
+        "repairReserveEnergy": 180,
+        "enableExecute": true,
+        "executeMinNormals": 5,
+        "callEarlyEnabled": true,
+        "callEarlyMinTowers": 5
+      },
+      "simScore": 12433,
+      "simMinWave": 80,
+      "sourceVersionKey": "8ed08ae6fb",
+      "tuning": {
+        "overrides": {
+          "cryo": {
+            "cost": 80,
+            "slow": 0.3
+          },
+          "emp": {
+            "rate": 0.2,
+            "stun": 1
+          },
+          "graviton": {
+            "cost": 160,
+            "pull": 100,
+            "rate": 0.15
+          },
+          "rift": {
+            "cost": 300,
+            "pct.boss": 0.002,
+            "pct.elite": 0.005,
+            "pct.normal": 0.01,
+            "rate": 0.15
+          },
+          "shield": {
+            "cost": 250,
+            "range": 120,
+            "regen": 2,
+            "shield": 100
+          }
+        },
+        "tierOverrides": {},
+        "disabled": {
+          "execute": true
+        }
+      },
+      "monsters": {
+        "overrides": {},
+        "growth": {}
+      },
+      "rulesHash": "576181f2a1",
+      "updatedAt": "2026-12-29T18:34:20.537Z"
+    },
+    {
+      "genome": {
+        "wallPreset": 3,
+        "maxWalls": 38,
+        "minPortalPath": 10,
+        "wallBudgetPerTick": 4,
+        "wallKeepEnergy": 80,
+        "towerCaps": {
+          "pulse": 18,
+          "tesla": 20,
+          "missile": 20,
+          "laser": 34,
+          "rift": 7,
+          "execute": 6,
+          "cryo": 6,
+          "emp": 5,
+          "graviton": 2,
+          "shield": 2,
+          "repair": 5,
+          "lava": 10,
+          "mire": 1,
+          "spore": 3,
+          "bomb": 0,
+          "mine": 0
+        },
+        "typeWeights": {
+          "pulse": 0.5,
+          "tesla": 0.5,
+          "missile": 1.3,
+          "laser": 2.8,
+          "rift": 0.72,
+          "execute": 1.4,
+          "cryo": 0.45,
+          "emp": 0.25,
+          "graviton": 0.6,
+          "shield": 0.6,
+          "repair": 0.3,
+          "lava": 0,
+          "mire": 0.3,
+          "spore": 0,
+          "bomb": 0,
+          "mine": 0
+        },
+        "earlyPulseBoost": 1.91,
+        "midMissileBoost": 0.91,
+        "lateLaserBoost": 1.11,
+        "riftMinWave": 6,
+        "laserMinWave": 4,
+        "missileMinWave": 2,
+        "spotCoreDistTarget": 7.6,
+        "spotCoreDistPenalty": 0.12,
+        "spotPathSafety": 1.61,
+        "spotControlSynergy": 0.18,
+        "spotSpreadPenalty": 0.39,
+        "upgradePriority": 2.41,
+        "upgradeSpendRatio": 0.41,
+        "maxSaveEnergy": 1600,
+        "upgradeCostExp": 0.52,
+        "buildCostExp": 0.56,
+        "heroUpgradeAggressive": false,
+        "heroLevelTarget": 9,
+        "heroCostShare": 0.29,
+        "heroMinWaveForHighLv": 16,
+        "heroOrbitRadius": 129,
+        "heroRetreatHpRatio": 0.4,
+        "novaMinEnemies": 2,
+        "repairThreshold": 0.68,
+        "repairReserveEnergy": 180,
+        "enableExecute": true,
+        "executeMinNormals": 5,
+        "callEarlyEnabled": true,
+        "callEarlyMinTowers": 6
+      },
+      "simScore": 12400,
+      "simMinWave": 80,
+      "sourceVersionKey": "8ed08ae6fb",
+      "tuning": {
+        "overrides": {
+          "cryo": {
+            "cost": 80,
+            "slow": 0.3
+          },
+          "emp": {
+            "rate": 0.2,
+            "stun": 1
+          },
+          "graviton": {
+            "cost": 160,
+            "pull": 100,
+            "rate": 0.15
+          },
+          "rift": {
+            "cost": 300,
+            "pct.boss": 0.002,
+            "pct.elite": 0.005,
+            "pct.normal": 0.01,
+            "rate": 0.15
+          },
+          "shield": {
+            "cost": 250,
+            "range": 120,
+            "regen": 2,
+            "shield": 100
+          }
+        },
+        "tierOverrides": {},
+        "disabled": {
+          "execute": true
+        }
+      },
+      "monsters": {
+        "overrides": {},
+        "growth": {}
+      },
+      "rulesHash": "576181f2a1",
+      "updatedAt": "2026-12-29T18:37:10.190Z"
+    },
+    {
+      "genome": {
+        "wallPreset": 3,
+        "maxWalls": 38,
+        "minPortalPath": 10,
+        "wallBudgetPerTick": 4,
+        "wallKeepEnergy": 80,
+        "towerCaps": {
+          "pulse": 18,
+          "tesla": 20,
+          "missile": 20,
+          "laser": 34,
+          "rift": 6,
+          "execute": 4,
+          "cryo": 6,
+          "emp": 5,
+          "graviton": 2,
+          "shield": 2,
+          "repair": 5,
+          "lava": 10,
+          "mire": 3,
+          "spore": 3,
+          "bomb": 0,
+          "mine": 0
+        },
+        "typeWeights": {
+          "pulse": 0.5,
+          "tesla": 0.5,
+          "missile": 1.3,
+          "laser": 2.8,
+          "rift": 0.5,
+          "execute": 1.4,
+          "cryo": 0.45,
+          "emp": 0.2,
+          "graviton": 0.57,
+          "shield": 0.6,
+          "repair": 0.24,
+          "lava": 0,
+          "mire": 0.3,
+          "spore": 0,
+          "bomb": 0,
+          "mine": 0
+        },
+        "earlyPulseBoost": 1.8,
+        "midMissileBoost": 1.11,
+        "lateLaserBoost": 1.11,
+        "riftMinWave": 6,
+        "laserMinWave": 4,
+        "missileMinWave": 5,
+        "spotCoreDistTarget": 7.6,
+        "spotCoreDistPenalty": 0.12,
+        "spotPathSafety": 1.61,
+        "spotControlSynergy": 0.18,
+        "spotSpreadPenalty": 0.39,
+        "upgradePriority": 2.41,
+        "upgradeSpendRatio": 0.41,
+        "maxSaveEnergy": 1600,
+        "upgradeCostExp": 0.52,
+        "buildCostExp": 0.56,
+        "heroUpgradeAggressive": false,
+        "heroLevelTarget": 9,
+        "heroCostShare": 0.27,
+        "heroMinWaveForHighLv": 16,
+        "heroOrbitRadius": 130,
+        "heroRetreatHpRatio": 0.4,
+        "novaMinEnemies": 2,
+        "repairThreshold": 0.72,
+        "repairReserveEnergy": 180,
+        "enableExecute": true,
+        "executeMinNormals": 5,
+        "callEarlyEnabled": true,
+        "callEarlyMinTowers": 5
+      },
+      "simScore": 12345,
+      "simMinWave": 79,
+      "sourceVersionKey": "8ed08ae6fb",
+      "tuning": {
+        "overrides": {
+          "cryo": {
+            "cost": 80,
+            "slow": 0.3
+          },
+          "emp": {
+            "rate": 0.2,
+            "stun": 1
+          },
+          "graviton": {
+            "cost": 160,
+            "pull": 100,
+            "rate": 0.15
+          },
+          "rift": {
+            "cost": 300,
+            "pct.boss": 0.002,
+            "pct.elite": 0.005,
+            "pct.normal": 0.01,
+            "rate": 0.15
+          },
+          "shield": {
+            "cost": 250,
+            "range": 120,
+            "regen": 2,
+            "shield": 100
+          }
+        },
+        "tierOverrides": {},
+        "disabled": {
+          "execute": true
+        }
+      },
+      "monsters": {
+        "overrides": {},
+        "growth": {}
+      },
+      "rulesHash": "576181f2a1",
+      "updatedAt": "2026-12-29T18:34:20.538Z"
+    },
+    {
+      "genome": {
+        "wallPreset": 3,
+        "maxWalls": 38,
+        "minPortalPath": 10,
+        "wallBudgetPerTick": 4,
+        "wallKeepEnergy": 80,
+        "towerCaps": {
+          "pulse": 18,
+          "tesla": 20,
+          "missile": 20,
+          "laser": 34,
+          "rift": 1,
+          "execute": 6,
+          "cryo": 6,
+          "emp": 5,
+          "graviton": 2,
+          "shield": 2,
+          "repair": 5,
+          "lava": 5,
+          "mire": 1,
+          "spore": 3,
+          "bomb": 0,
+          "mine": 0
+        },
+        "typeWeights": {
+          "pulse": 0.5,
+          "tesla": 0.56,
+          "missile": 1.3,
+          "laser": 2.8,
+          "rift": 0.72,
+          "execute": 1.4,
+          "cryo": 0.45,
+          "emp": 0.25,
+          "graviton": 0.6,
+          "shield": 0.6,
+          "repair": 0.3,
+          "lava": 0,
+          "mire": 0.3,
+          "spore": 0,
+          "bomb": 0,
+          "mine": 0
+        },
+        "earlyPulseBoost": 1.91,
+        "midMissileBoost": 0.91,
+        "lateLaserBoost": 1.11,
+        "riftMinWave": 6,
+        "laserMinWave": 4,
+        "missileMinWave": 2,
+        "spotCoreDistTarget": 7.6,
+        "spotCoreDistPenalty": 0.12,
+        "spotPathSafety": 1.61,
+        "spotControlSynergy": 0.18,
+        "spotSpreadPenalty": 0.63,
+        "upgradePriority": 2.41,
+        "upgradeSpendRatio": 0.41,
+        "maxSaveEnergy": 1600,
+        "upgradeCostExp": 0.52,
+        "buildCostExp": 0.56,
+        "heroUpgradeAggressive": false,
+        "heroLevelTarget": 9,
+        "heroCostShare": 0.4,
+        "heroMinWaveForHighLv": 16,
+        "heroOrbitRadius": 129,
+        "heroRetreatHpRatio": 0.4,
+        "novaMinEnemies": 2,
+        "repairThreshold": 0.67,
+        "repairReserveEnergy": 180,
+        "enableExecute": true,
+        "executeMinNormals": 5,
+        "callEarlyEnabled": true,
+        "callEarlyMinTowers": 6
+      },
+      "simScore": 12345,
+      "simMinWave": 79,
+      "sourceVersionKey": "8ed08ae6fb",
+      "tuning": {
+        "overrides": {
+          "cryo": {
+            "cost": 80,
+            "slow": 0.3
+          },
+          "emp": {
+            "rate": 0.2,
+            "stun": 1
+          },
+          "graviton": {
+            "cost": 160,
+            "pull": 100,
+            "rate": 0.15
+          },
+          "rift": {
+            "cost": 300,
+            "pct.boss": 0.002,
+            "pct.elite": 0.005,
+            "pct.normal": 0.01,
+            "rate": 0.15
+          },
+          "shield": {
+            "cost": 250,
+            "range": 120,
+            "regen": 2,
+            "shield": 100
+          }
+        },
+        "tierOverrides": {},
+        "disabled": {
+          "execute": true
+        }
+      },
+      "monsters": {
+        "overrides": {},
+        "growth": {}
+      },
+      "rulesHash": "576181f2a1",
+      "updatedAt": "2026-12-29T18:40:39.927Z"
+    },
+    {
+      "genome": {
+        "wallPreset": 0,
+        "maxWalls": 38,
+        "minPortalPath": 10,
+        "wallBudgetPerTick": 4,
+        "wallKeepEnergy": 80,
+        "towerCaps": {
+          "pulse": 18,
+          "tesla": 20,
+          "missile": 20,
+          "laser": 34,
+          "rift": 6,
+          "execute": 4,
+          "cryo": 1,
+          "emp": 5,
+          "graviton": 2,
+          "shield": 2,
+          "repair": 5,
+          "lava": 10,
+          "mire": 3,
+          "spore": 3,
+          "bomb": 0,
+          "mine": 0
+        },
+        "typeWeights": {
+          "pulse": 0.5,
+          "tesla": 0.5,
+          "missile": 1.3,
+          "laser": 1.86,
+          "rift": 0.5,
+          "execute": 1.4,
+          "cryo": 0.45,
+          "emp": 0.2,
+          "graviton": 0.6,
+          "shield": 0.6,
+          "repair": 0.3,
+          "lava": 0,
+          "mire": 0.3,
+          "spore": 0,
+          "bomb": 0,
+          "mine": 0
+        },
+        "earlyPulseBoost": 1.8,
+        "midMissileBoost": 0.9,
+        "lateLaserBoost": 1.11,
+        "riftMinWave": 6,
+        "laserMinWave": 4,
+        "missileMinWave": 5,
+        "spotCoreDistTarget": 7.6,
+        "spotCoreDistPenalty": 0.12,
+        "spotPathSafety": 1.61,
+        "spotControlSynergy": 0.18,
+        "spotSpreadPenalty": 0.39,
+        "upgradePriority": 2.41,
+        "upgradeSpendRatio": 0.41,
+        "maxSaveEnergy": 1600,
+        "upgradeCostExp": 0.52,
+        "buildCostExp": 0.56,
+        "heroUpgradeAggressive": false,
+        "heroLevelTarget": 9,
+        "heroCostShare": 0.29,
+        "heroMinWaveForHighLv": 16,
+        "heroOrbitRadius": 130,
+        "heroRetreatHpRatio": 0.4,
+        "novaMinEnemies": 2,
+        "repairThreshold": 0.72,
+        "repairReserveEnergy": 180,
+        "enableExecute": true,
+        "executeMinNormals": 5,
+        "callEarlyEnabled": true,
+        "callEarlyMinTowers": 5
+      },
+      "simScore": 12278,
+      "simMinWave": 79,
+      "sourceVersionKey": "8ed08ae6fb",
+      "tuning": {
+        "overrides": {
+          "cryo": {
+            "cost": 80,
+            "slow": 0.3
+          },
+          "emp": {
+            "rate": 0.2,
+            "stun": 1
+          },
+          "graviton": {
+            "cost": 160,
+            "pull": 100,
+            "rate": 0.15
+          },
+          "rift": {
+            "cost": 300,
+            "pct.boss": 0.002,
+            "pct.elite": 0.005,
+            "pct.normal": 0.01,
+            "rate": 0.15
+          },
+          "shield": {
+            "cost": 250,
+            "range": 120,
+            "regen": 2,
+            "shield": 100
+          }
+        },
+        "tierOverrides": {},
+        "disabled": {
+          "execute": true
+        }
+      },
+      "monsters": {
+        "overrides": {},
+        "growth": {}
+      },
+      "rulesHash": "576181f2a1",
+      "updatedAt": "2026-12-29T18:37:10.190Z"
+    },
+    {
+      "genome": {
+        "wallPreset": 3,
+        "maxWalls": 38,
+        "minPortalPath": 10,
+        "wallBudgetPerTick": 4,
+        "wallKeepEnergy": 80,
+        "towerCaps": {
+          "pulse": 18,
+          "tesla": 20,
+          "missile": 20,
+          "laser": 34,
+          "rift": 6,
+          "execute": 4,
+          "cryo": 6,
+          "emp": 5,
+          "graviton": 2,
+          "shield": 2,
+          "repair": 5,
+          "lava": 10,
+          "mire": 3,
+          "spore": 3,
+          "bomb": 0,
+          "mine": 0
+        },
+        "typeWeights": {
+          "pulse": 0.5,
+          "tesla": 0.5,
+          "missile": 1.3,
+          "laser": 2.8,
+          "rift": 0.5,
+          "execute": 1.4,
+          "cryo": 0.45,
+          "emp": 0.2,
+          "graviton": 0.6,
+          "shield": 0.6,
+          "repair": 0.3,
+          "lava": 0,
+          "mire": 0.3,
+          "spore": 0,
+          "bomb": 0,
+          "mine": 0
+        },
+        "earlyPulseBoost": 1.8,
+        "midMissileBoost": 0.91,
+        "lateLaserBoost": 1.11,
+        "riftMinWave": 6,
+        "laserMinWave": 4,
+        "missileMinWave": 5,
+        "spotCoreDistTarget": 7.6,
+        "spotCoreDistPenalty": 0.12,
+        "spotPathSafety": 1.61,
+        "spotControlSynergy": 0.18,
+        "spotSpreadPenalty": 0.39,
+        "upgradePriority": 2.41,
+        "upgradeSpendRatio": 0.41,
+        "maxSaveEnergy": 1600,
+        "upgradeCostExp": 0.52,
+        "buildCostExp": 0.61,
+        "heroUpgradeAggressive": false,
+        "heroLevelTarget": 9,
+        "heroCostShare": 0.29,
+        "heroMinWaveForHighLv": 16,
+        "heroOrbitRadius": 130,
+        "heroRetreatHpRatio": 0.4,
+        "novaMinEnemies": 2,
+        "repairThreshold": 0.72,
+        "repairReserveEnergy": 212,
+        "enableExecute": true,
+        "executeMinNormals": 5,
+        "callEarlyEnabled": true,
+        "callEarlyMinTowers": 5
+      },
+      "simScore": 12278,
+      "simMinWave": 79,
+      "sourceVersionKey": "8ed08ae6fb",
+      "tuning": {
+        "overrides": {
+          "cryo": {
+            "cost": 80,
+            "slow": 0.3
+          },
+          "emp": {
+            "rate": 0.2,
+            "stun": 1
+          },
+          "graviton": {
+            "cost": 160,
+            "pull": 100,
+            "rate": 0.15
+          },
+          "rift": {
+            "cost": 300,
+            "pct.boss": 0.002,
+            "pct.elite": 0.005,
+            "pct.normal": 0.01,
+            "rate": 0.15
+          },
+          "shield": {
+            "cost": 250,
+            "range": 120,
+            "regen": 2,
+            "shield": 100
+          }
+        },
+        "tierOverrides": {},
+        "disabled": {
+          "execute": true
+        }
+      },
+      "monsters": {
+        "overrides": {},
+        "growth": {}
+      },
+      "rulesHash": "576181f2a1",
+      "updatedAt": "2026-12-29T18:37:10.190Z"
+    },
+    {
+      "genome": {
+        "wallPreset": 3,
+        "maxWalls": 38,
+        "minPortalPath": 10,
+        "wallBudgetPerTick": 4,
+        "wallKeepEnergy": 80,
+        "towerCaps": {
+          "pulse": 16,
+          "tesla": 20,
+          "missile": 20,
+          "laser": 34,
+          "rift": 6,
+          "execute": 4,
+          "cryo": 6,
+          "emp": 5,
+          "graviton": 2,
+          "shield": 2,
+          "repair": 5,
+          "lava": 10,
+          "mire": 3,
+          "spore": 3,
+          "bomb": 0,
+          "mine": 0
+        },
+        "typeWeights": {
+          "pulse": 0.5,
+          "tesla": 0.5,
+          "missile": 1.3,
+          "laser": 2.8,
+          "rift": 0.5,
+          "execute": 1.4,
+          "cryo": 0.45,
+          "emp": 0.2,
+          "graviton": 0.44,
+          "shield": 0.6,
+          "repair": 0.3,
+          "lava": 0,
+          "mire": 0.3,
+          "spore": 0,
+          "bomb": 0,
+          "mine": 0
+        },
+        "earlyPulseBoost": 1.8,
+        "midMissileBoost": 0.91,
+        "lateLaserBoost": 1.11,
+        "riftMinWave": 6,
+        "laserMinWave": 4,
+        "missileMinWave": 5,
+        "spotCoreDistTarget": 7.6,
+        "spotCoreDistPenalty": 0.19,
+        "spotPathSafety": 1.61,
+        "spotControlSynergy": 0.18,
+        "spotSpreadPenalty": 0.39,
+        "upgradePriority": 2.41,
+        "upgradeSpendRatio": 0.41,
+        "maxSaveEnergy": 1600,
+        "upgradeCostExp": 0.52,
+        "buildCostExp": 0.56,
+        "heroUpgradeAggressive": false,
+        "heroLevelTarget": 9,
+        "heroCostShare": 0.41,
+        "heroMinWaveForHighLv": 16,
+        "heroOrbitRadius": 130,
+        "heroRetreatHpRatio": 0.4,
+        "novaMinEnemies": 2,
+        "repairThreshold": 0.72,
+        "repairReserveEnergy": 180,
+        "enableExecute": true,
+        "executeMinNormals": 5,
+        "callEarlyEnabled": true,
+        "callEarlyMinTowers": 5
+      },
+      "simScore": 12278,
+      "simMinWave": 79,
+      "sourceVersionKey": "8ed08ae6fb",
+      "tuning": {
+        "overrides": {
+          "cryo": {
+            "cost": 80,
+            "slow": 0.3
+          },
+          "emp": {
+            "rate": 0.2,
+            "stun": 1
+          },
+          "graviton": {
+            "cost": 160,
+            "pull": 100,
+            "rate": 0.15
+          },
+          "rift": {
+            "cost": 300,
+            "pct.boss": 0.002,
+            "pct.elite": 0.005,
+            "pct.normal": 0.01,
+            "rate": 0.15
+          },
+          "shield": {
+            "cost": 250,
+            "range": 120,
+            "regen": 2,
+            "shield": 100
+          }
+        },
+        "tierOverrides": {},
+        "disabled": {
+          "execute": true
+        }
+      },
+      "monsters": {
+        "overrides": {},
+        "growth": {}
+      },
+      "rulesHash": "576181f2a1",
+      "updatedAt": "2026-12-29T18:37:10.190Z"
+    },
+    {
+      "genome": {
+        "wallPreset": 4,
+        "maxWalls": 38,
+        "minPortalPath": 10,
+        "wallBudgetPerTick": 4,
+        "wallKeepEnergy": 80,
+        "towerCaps": {
+          "pulse": 18,
+          "tesla": 20,
+          "missile": 20,
+          "laser": 34,
+          "rift": 6,
+          "execute": 4,
+          "cryo": 6,
+          "emp": 5,
+          "graviton": 2,
+          "shield": 2,
+          "repair": 5,
+          "lava": 10,
+          "mire": 4,
+          "spore": 3,
+          "bomb": 0,
+          "mine": 0
+        },
+        "typeWeights": {
+          "pulse": 0.5,
+          "tesla": 0.5,
+          "missile": 1.54,
+          "laser": 2.8,
+          "rift": 0.5,
+          "execute": 0.99,
+          "cryo": 0.45,
+          "emp": 0.2,
+          "graviton": 0.6,
+          "shield": 0.6,
+          "repair": 0.3,
+          "lava": 0,
+          "mire": 0.3,
+          "spore": 0,
+          "bomb": 0,
+          "mine": 0
+        },
+        "earlyPulseBoost": 1.8,
+        "midMissileBoost": 0.91,
+        "lateLaserBoost": 1.11,
+        "riftMinWave": 6,
+        "laserMinWave": 4,
+        "missileMinWave": 4,
+        "spotCoreDistTarget": 7.6,
+        "spotCoreDistPenalty": 0.11,
+        "spotPathSafety": 1.61,
+        "spotControlSynergy": 0.18,
+        "spotSpreadPenalty": 0.39,
+        "upgradePriority": 2.41,
+        "upgradeSpendRatio": 0.41,
+        "maxSaveEnergy": 1600,
+        "upgradeCostExp": 0.52,
+        "buildCostExp": 0.56,
+        "heroUpgradeAggressive": false,
+        "heroLevelTarget": 9,
+        "heroCostShare": 0.29,
+        "heroMinWaveForHighLv": 16,
+        "heroOrbitRadius": 130,
+        "heroRetreatHpRatio": 0.4,
+        "novaMinEnemies": 2,
+        "repairThreshold": 0.72,
+        "repairReserveEnergy": 180,
+        "enableExecute": true,
+        "executeMinNormals": 5,
+        "callEarlyEnabled": true,
+        "callEarlyMinTowers": 5
+      },
+      "simScore": 12278,
+      "simMinWave": 79,
+      "sourceVersionKey": "8ed08ae6fb",
+      "tuning": {
+        "overrides": {
+          "cryo": {
+            "cost": 80,
+            "slow": 0.3
+          },
+          "emp": {
+            "rate": 0.2,
+            "stun": 1
+          },
+          "graviton": {
+            "cost": 160,
+            "pull": 100,
+            "rate": 0.15
+          },
+          "rift": {
+            "cost": 300,
+            "pct.boss": 0.002,
+            "pct.elite": 0.005,
+            "pct.normal": 0.01,
+            "rate": 0.15
+          },
+          "shield": {
+            "cost": 250,
+            "range": 120,
+            "regen": 2,
+            "shield": 100
+          }
+        },
+        "tierOverrides": {},
+        "disabled": {
+          "execute": true
+        }
+      },
+      "monsters": {
+        "overrides": {},
+        "growth": {}
+      },
+      "rulesHash": "576181f2a1",
+      "updatedAt": "2026-12-29T18:37:10.190Z"
+    },
+    {
+      "genome": {
+        "wallPreset": 3,
+        "maxWalls": 38,
+        "minPortalPath": 10,
+        "wallBudgetPerTick": 4,
+        "wallKeepEnergy": 80,
+        "towerCaps": {
+          "pulse": 18,
+          "tesla": 20,
+          "missile": 20,
+          "laser": 34,
+          "rift": 6,
+          "execute": 4,
+          "cryo": 6,
+          "emp": 5,
+          "graviton": 2,
+          "shield": 2,
+          "repair": 5,
+          "lava": 10,
+          "mire": 3,
+          "spore": 3,
+          "bomb": 0,
+          "mine": 0
+        },
+        "typeWeights": {
+          "pulse": 0.53,
+          "tesla": 0.5,
+          "missile": 1.3,
+          "laser": 2.8,
+          "rift": 0.5,
+          "execute": 1.4,
+          "cryo": 0.45,
+          "emp": 0.2,
+          "graviton": 0.57,
+          "shield": 0.36,
+          "repair": 0.24,
+          "lava": 0,
+          "mire": 0.3,
+          "spore": 0,
+          "bomb": 0,
+          "mine": 0
+        },
+        "earlyPulseBoost": 1.8,
+        "midMissileBoost": 1.11,
+        "lateLaserBoost": 0.72,
+        "riftMinWave": 6,
+        "laserMinWave": 4,
+        "missileMinWave": 5,
+        "spotCoreDistTarget": 7.6,
+        "spotCoreDistPenalty": 0.12,
+        "spotPathSafety": 1.61,
+        "spotControlSynergy": 0.18,
+        "spotSpreadPenalty": 0.39,
+        "upgradePriority": 2.41,
+        "upgradeSpendRatio": 0.41,
+        "maxSaveEnergy": 1600,
+        "upgradeCostExp": 0.52,
+        "buildCostExp": 0.56,
+        "heroUpgradeAggressive": false,
+        "heroLevelTarget": 9,
+        "heroCostShare": 0.27,
+        "heroMinWaveForHighLv": 16,
+        "heroOrbitRadius": 130,
+        "heroRetreatHpRatio": 0.32,
+        "novaMinEnemies": 2,
+        "repairThreshold": 0.72,
+        "repairReserveEnergy": 240,
+        "enableExecute": true,
+        "executeMinNormals": 5,
+        "callEarlyEnabled": true,
+        "callEarlyMinTowers": 5
+      },
+      "simScore": 12157,
+      "simMinWave": 78,
+      "sourceVersionKey": "8ed08ae6fb",
+      "tuning": {
+        "overrides": {
+          "cryo": {
+            "cost": 80,
+            "slow": 0.3
+          },
+          "emp": {
+            "rate": 0.2,
+            "stun": 1
+          },
+          "graviton": {
+            "cost": 160,
+            "pull": 100,
+            "rate": 0.15
+          },
+          "rift": {
+            "cost": 300,
+            "pct.boss": 0.002,
+            "pct.elite": 0.005,
+            "pct.normal": 0.01,
+            "rate": 0.15
+          },
+          "shield": {
+            "cost": 250,
+            "range": 120,
+            "regen": 2,
+            "shield": 100
+          }
+        },
+        "tierOverrides": {},
+        "disabled": {
+          "execute": true
+        }
+      },
+      "monsters": {
+        "overrides": {},
+        "growth": {}
+      },
+      "rulesHash": "576181f2a1",
+      "updatedAt": "2026-12-29T18:37:10.190Z"
+    },
+    {
+      "genome": {
+        "wallPreset": 0,
+        "maxWalls": 26,
+        "minPortalPath": 10,
+        "wallBudgetPerTick": 4,
+        "wallKeepEnergy": 150,
+        "towerCaps": {
+          "pulse": 14,
+          "tesla": 20,
+          "missile": 12,
+          "laser": 48,
+          "rift": 6,
+          "execute": 12,
+          "cryo": 6,
+          "emp": 3,
+          "graviton": 4,
+          "shield": 3,
+          "repair": 2,
+          "lava": 5,
+          "mire": 4,
+          "spore": 6,
+          "bomb": 0,
+          "mine": 0
+        },
+        "typeWeights": {
+          "pulse": 0.94,
+          "tesla": 0.9,
+          "missile": 1.3,
+          "laser": 3.5,
+          "rift": 0.5,
+          "execute": 1.4,
+          "cryo": 0.2,
+          "emp": 0.45,
+          "graviton": 0.15,
+          "shield": 0.35,
+          "repair": 0.15,
+          "lava": 0.18,
+          "mire": 0.3,
+          "spore": 0,
+          "bomb": 0,
+          "mine": 0
+        },
+        "earlyPulseBoost": 1.8,
+        "midMissileBoost": 1.11,
+        "lateLaserBoost": 1.68,
+        "riftMinWave": 8,
+        "laserMinWave": 8,
+        "missileMinWave": 2,
+        "spotCoreDistTarget": 8.5,
+        "spotCoreDistPenalty": 0.09,
+        "spotPathSafety": 1.35,
+        "spotControlSynergy": 0.1,
+        "spotSpreadPenalty": 0.63,
+        "upgradePriority": 0.85,
+        "upgradeSpendRatio": 0.64,
+        "maxSaveEnergy": 1600,
+        "upgradeCostExp": 0.69,
+        "buildCostExp": 0.3,
+        "heroUpgradeAggressive": false,
+        "heroLevelTarget": 6,
+        "heroCostShare": 0.2,
+        "heroMinWaveForHighLv": 12,
+        "heroOrbitRadius": 100,
+        "heroRetreatHpRatio": 0.22,
+        "novaMinEnemies": 3,
+        "repairThreshold": 0.59,
+        "repairReserveEnergy": 120,
+        "enableExecute": true,
+        "executeMinNormals": 5,
+        "callEarlyEnabled": true,
+        "callEarlyMinTowers": 3
+      },
+      "simScore": 12090,
+      "simMinWave": 78,
+      "sourceVersionKey": "8ed08ae6fb",
+      "tuning": {
+        "overrides": {
+          "cryo": {
+            "cost": 80,
+            "slow": 0.3
+          },
+          "emp": {
+            "rate": 0.2,
+            "stun": 1
+          },
+          "graviton": {
+            "cost": 160,
+            "pull": 100,
+            "rate": 0.15
+          },
+          "rift": {
+            "cost": 300,
+            "pct.boss": 0.002,
+            "pct.elite": 0.005,
+            "pct.normal": 0.01,
+            "rate": 0.15
+          },
+          "shield": {
+            "cost": 250,
+            "range": 120,
+            "regen": 2,
+            "shield": 100
+          }
+        },
+        "tierOverrides": {},
+        "disabled": {
+          "execute": true
+        }
+      },
+      "monsters": {
+        "overrides": {},
+        "growth": {}
+      },
+      "rulesHash": "576181f2a1",
+      "updatedAt": "2026-12-29T18:32:04.862Z"
+    },
+    {
+      "genome": {
+        "wallPreset": 0,
+        "maxWalls": 26,
+        "minPortalPath": 10,
+        "wallBudgetPerTick": 4,
+        "wallKeepEnergy": 150,
+        "towerCaps": {
+          "pulse": 15,
+          "tesla": 20,
+          "missile": 12,
+          "laser": 48,
+          "rift": 6,
+          "execute": 12,
+          "cryo": 6,
+          "emp": 3,
+          "graviton": 4,
+          "shield": 3,
+          "repair": 2,
+          "lava": 5,
+          "mire": 4,
+          "spore": 6,
+          "bomb": 0,
+          "mine": 0
+        },
+        "typeWeights": {
+          "pulse": 0.94,
+          "tesla": 0.9,
+          "missile": 1.3,
+          "laser": 1.87,
+          "rift": 0.5,
+          "execute": 1.4,
+          "cryo": 0.2,
+          "emp": 0.45,
+          "graviton": 0.15,
+          "shield": 0.53,
+          "repair": 0.15,
+          "lava": 0.17,
+          "mire": 0.3,
+          "spore": 0,
+          "bomb": 0,
+          "mine": 0
+        },
+        "earlyPulseBoost": 1.8,
+        "midMissileBoost": 1.11,
+        "lateLaserBoost": 1.68,
+        "riftMinWave": 8,
+        "laserMinWave": 4,
+        "missileMinWave": 2,
+        "spotCoreDistTarget": 8.5,
+        "spotCoreDistPenalty": 0.09,
+        "spotPathSafety": 1.35,
+        "spotControlSynergy": 0.1,
+        "spotSpreadPenalty": 0.63,
+        "upgradePriority": 0.85,
+        "upgradeSpendRatio": 0.64,
+        "maxSaveEnergy": 1600,
+        "upgradeCostExp": 0.61,
+        "buildCostExp": 0.3,
+        "heroUpgradeAggressive": false,
+        "heroLevelTarget": 6,
+        "heroCostShare": 0.2,
+        "heroMinWaveForHighLv": 12,
+        "heroOrbitRadius": 100,
+        "heroRetreatHpRatio": 0.22,
+        "novaMinEnemies": 2,
+        "repairThreshold": 0.59,
+        "repairReserveEnergy": 120,
+        "enableExecute": true,
+        "executeMinNormals": 5,
+        "callEarlyEnabled": true,
+        "callEarlyMinTowers": 3
+      },
+      "simScore": 12090,
+      "simMinWave": 78,
+      "sourceVersionKey": "8ed08ae6fb",
+      "tuning": {
+        "overrides": {
+          "cryo": {
+            "cost": 80,
+            "slow": 0.3
+          },
+          "emp": {
+            "rate": 0.2,
+            "stun": 1
+          },
+          "graviton": {
+            "cost": 160,
+            "pull": 100,
+            "rate": 0.15
+          },
+          "rift": {
+            "cost": 300,
+            "pct.boss": 0.002,
+            "pct.elite": 0.005,
+            "pct.normal": 0.01,
+            "rate": 0.15
+          },
+          "shield": {
+            "cost": 250,
+            "range": 120,
+            "regen": 2,
+            "shield": 100
+          }
+        },
+        "tierOverrides": {},
+        "disabled": {
+          "execute": true
+        }
+      },
+      "monsters": {
+        "overrides": {},
+        "growth": {}
+      },
+      "rulesHash": "576181f2a1",
+      "updatedAt": "2026-12-29T18:34:20.538Z"
+    },
+    {
+      "genome": {
+        "wallPreset": 4,
+        "maxWalls": 26,
+        "minPortalPath": 10,
+        "wallBudgetPerTick": 3,
+        "wallKeepEnergy": 60,
+        "towerCaps": {
+          "pulse": 14,
+          "tesla": 16,
+          "missile": 12,
+          "laser": 34,
+          "rift": 6,
+          "execute": 10,
+          "cryo": 6,
+          "emp": 5,
+          "graviton": 4,
+          "shield": 3,
+          "repair": 3,
+          "lava": 6,
+          "mire": 3,
+          "spore": 6,
+          "bomb": 0,
+          "mine": 0
+        },
+        "typeWeights": {
+          "pulse": 0.8,
+          "tesla": 0.89,
+          "missile": 1.35,
+          "laser": 2.8,
+          "rift": 0.85,
+          "execute": 0.76,
+          "cryo": 0.2,
+          "emp": 0.42,
+          "graviton": 0.44,
+          "shield": 0.35,
+          "repair": 0.24,
+          "lava": 0.3,
+          "mire": 0.3,
+          "spore": 0,
+          "bomb": 0.29,
+          "mine": 0
+        },
+        "earlyPulseBoost": 1.8,
+        "midMissileBoost": 1.25,
+        "lateLaserBoost": 1,
+        "riftMinWave": 8,
+        "laserMinWave": 4,
+        "missileMinWave": 3,
+        "spotCoreDistTarget": 8.5,
+        "spotCoreDistPenalty": 0.09,
+        "spotPathSafety": 1.35,
+        "spotControlSynergy": 0.29,
+        "spotSpreadPenalty": 0.35,
+        "upgradePriority": 1.35,
+        "upgradeSpendRatio": 0.64,
+        "maxSaveEnergy": 1600,
+        "upgradeCostExp": 0.46,
+        "buildCostExp": 0.17,
+        "heroUpgradeAggressive": false,
+        "heroLevelTarget": 6,
+        "heroCostShare": 0.68,
+        "heroMinWaveForHighLv": 10,
+        "heroOrbitRadius": 80,
+        "heroRetreatHpRatio": 0.32,
+        "novaMinEnemies": 3,
+        "repairThreshold": 0.62,
+        "repairReserveEnergy": 110,
+        "enableExecute": true,
+        "executeMinNormals": 5,
+        "callEarlyEnabled": true,
+        "callEarlyMinTowers": 4
+      },
+      "simScore": 11880,
+      "simMinWave": 76,
+      "sourceVersionKey": "8ed08ae6fb",
+      "tuning": {
+        "overrides": {
+          "cryo": {
+            "cost": 80,
+            "slow": 0.3
+          },
+          "emp": {
+            "rate": 0.2,
+            "stun": 1
+          },
+          "graviton": {
+            "cost": 160,
+            "pull": 100,
+            "rate": 0.15
+          },
+          "rift": {
+            "cost": 300,
+            "pct.boss": 0.002,
+            "pct.elite": 0.005,
+            "pct.normal": 0.01,
+            "rate": 0.15
+          },
+          "shield": {
+            "cost": 250,
+            "range": 120,
+            "regen": 2,
+            "shield": 100
+          }
+        },
+        "tierOverrides": {},
+        "disabled": {
+          "execute": true
+        }
+      },
+      "monsters": {
+        "overrides": {},
+        "growth": {}
+      },
+      "rulesHash": "576181f2a1",
+      "updatedAt": "2026-12-29T18:37:10.190Z"
+    },
+    {
+      "genome": {
+        "wallPreset": 1,
+        "maxWalls": 13,
+        "minPortalPath": 10,
+        "wallBudgetPerTick": 3,
+        "wallKeepEnergy": 150,
+        "towerCaps": {
+          "pulse": 18,
+          "tesla": 26,
+          "missile": 12,
+          "laser": 48,
+          "rift": 6,
+          "execute": 12,
+          "cryo": 6,
+          "emp": 1,
+          "graviton": 2,
+          "shield": 3,
+          "repair": 6,
+          "lava": 6,
+          "mire": 3,
+          "spore": 6,
+          "bomb": 0,
+          "mine": 0
+        },
+        "typeWeights": {
+          "pulse": 0.8,
+          "tesla": 0.9,
+          "missile": 1.3,
+          "laser": 3.02,
+          "rift": 0.52,
+          "execute": 1.4,
+          "cryo": 0.59,
+          "emp": 0.45,
+          "graviton": 0.6,
+          "shield": 0.35,
+          "repair": 0.3,
+          "lava": 0.3,
+          "mire": 0.3,
+          "spore": 0,
+          "bomb": 0,
+          "mine": 0.32
+        },
+        "earlyPulseBoost": 1.83,
+        "midMissileBoost": 0.91,
+        "lateLaserBoost": 1.11,
+        "riftMinWave": 8,
+        "laserMinWave": 8,
+        "missileMinWave": 2,
+        "spotCoreDistTarget": 7.6,
+        "spotCoreDistPenalty": 0.16,
+        "spotPathSafety": 1.61,
+        "spotControlSynergy": 0.18,
+        "spotSpreadPenalty": 0.39,
+        "upgradePriority": 2.07,
+        "upgradeSpendRatio": 0.41,
+        "maxSaveEnergy": 1600,
+        "upgradeCostExp": 0.52,
+        "buildCostExp": 0.56,
+        "heroUpgradeAggressive": false,
+        "heroLevelTarget": 9,
+        "heroCostShare": 0.21,
+        "heroMinWaveForHighLv": 16,
+        "heroOrbitRadius": 130,
+        "heroRetreatHpRatio": 0.22,
+        "novaMinEnemies": 3,
+        "repairThreshold": 0.72,
+        "repairReserveEnergy": 180,
+        "enableExecute": true,
+        "executeMinNormals": 5,
+        "callEarlyEnabled": true,
+        "callEarlyMinTowers": 4
+      },
+      "simScore": 11880,
+      "simMinWave": 76,
+      "sourceVersionKey": "8ed08ae6fb",
+      "tuning": {
+        "overrides": {
+          "cryo": {
+            "cost": 80,
+            "slow": 0.3
+          },
+          "emp": {
+            "rate": 0.2,
+            "stun": 1
+          },
+          "graviton": {
+            "cost": 160,
+            "pull": 100,
+            "rate": 0.15
+          },
+          "rift": {
+            "cost": 300,
+            "pct.boss": 0.002,
+            "pct.elite": 0.005,
+            "pct.normal": 0.01,
+            "rate": 0.15
+          },
+          "shield": {
+            "cost": 250,
+            "range": 120,
+            "regen": 2,
+            "shield": 100
+          }
+        },
+        "tierOverrides": {},
+        "disabled": {
+          "execute": true
+        }
+      },
+      "monsters": {
+        "overrides": {},
+        "growth": {}
+      },
+      "rulesHash": "576181f2a1",
+      "updatedAt": "2026-12-29T18:37:10.190Z"
+    },
+    {
+      "genome": {
+        "wallPreset": 2,
+        "maxWalls": 26,
+        "minPortalPath": 10,
+        "wallBudgetPerTick": 3,
+        "wallKeepEnergy": 60,
+        "towerCaps": {
+          "pulse": 14,
+          "tesla": 16,
+          "missile": 12,
+          "laser": 34,
+          "rift": 6,
+          "execute": 10,
+          "cryo": 6,
+          "emp": 5,
+          "graviton": 4,
+          "shield": 3,
+          "repair": 3,
+          "lava": 6,
+          "mire": 3,
+          "spore": 6,
+          "bomb": 0,
+          "mine": 0
+        },
+        "typeWeights": {
+          "pulse": 0.8,
+          "tesla": 0.89,
+          "missile": 1.35,
+          "laser": 2.8,
+          "rift": 0.85,
+          "execute": 0.76,
+          "cryo": 0.2,
+          "emp": 0.42,
+          "graviton": 0.32,
+          "shield": 0.35,
+          "repair": 0.28,
+          "lava": 0.3,
+          "mire": 0.3,
+          "spore": 0,
+          "bomb": 0.29,
+          "mine": 0
+        },
+        "earlyPulseBoost": 1.8,
+        "midMissileBoost": 1.25,
+        "lateLaserBoost": 1.68,
+        "riftMinWave": 8,
+        "laserMinWave": 4,
+        "missileMinWave": 3,
+        "spotCoreDistTarget": 8.5,
+        "spotCoreDistPenalty": 0.09,
+        "spotPathSafety": 1.35,
+        "spotControlSynergy": 0.29,
+        "spotSpreadPenalty": 0.35,
+        "upgradePriority": 1.35,
+        "upgradeSpendRatio": 0.64,
+        "maxSaveEnergy": 1600,
+        "upgradeCostExp": 0.46,
+        "buildCostExp": 0.3,
+        "heroUpgradeAggressive": false,
+        "heroLevelTarget": 6,
+        "heroCostShare": 0.68,
+        "heroMinWaveForHighLv": 10,
+        "heroOrbitRadius": 100,
+        "heroRetreatHpRatio": 0.32,
+        "novaMinEnemies": 3,
+        "repairThreshold": 0.62,
+        "repairReserveEnergy": 110,
+        "enableExecute": true,
+        "executeMinNormals": 5,
+        "callEarlyEnabled": true,
+        "callEarlyMinTowers": 4
+      },
+      "simScore": 11813,
+      "simMinWave": 76,
+      "sourceVersionKey": "8ed08ae6fb",
+      "tuning": {
+        "overrides": {
+          "cryo": {
+            "cost": 80,
+            "slow": 0.3
+          },
+          "emp": {
+            "rate": 0.2,
+            "stun": 1
+          },
+          "graviton": {
+            "cost": 160,
+            "pull": 100,
+            "rate": 0.15
+          },
+          "rift": {
+            "cost": 300,
+            "pct.boss": 0.002,
+            "pct.elite": 0.005,
+            "pct.normal": 0.01,
+            "rate": 0.15
+          },
+          "shield": {
+            "cost": 250,
+            "range": 120,
+            "regen": 2,
+            "shield": 100
+          }
+        },
+        "tierOverrides": {},
+        "disabled": {
+          "execute": true
+        }
+      },
+      "monsters": {
+        "overrides": {},
+        "growth": {}
+      },
+      "rulesHash": "576181f2a1",
+      "updatedAt": "2026-12-29T18:34:20.538Z"
+    },
+    {
+      "genome": {
+        "wallPreset": 0,
+        "maxWalls": 26,
+        "minPortalPath": 10,
+        "wallBudgetPerTick": 3,
+        "wallKeepEnergy": 150,
+        "towerCaps": {
+          "pulse": 14,
+          "tesla": 20,
+          "missile": 12,
+          "laser": 48,
+          "rift": 6,
+          "execute": 12,
+          "cryo": 6,
+          "emp": 3,
+          "graviton": 4,
+          "shield": 3,
+          "repair": 2,
+          "lava": 6,
+          "mire": 3,
+          "spore": 6,
+          "bomb": 0,
+          "mine": 0
+        },
+        "typeWeights": {
+          "pulse": 0.8,
+          "tesla": 0.9,
+          "missile": 1.3,
+          "laser": 2.8,
+          "rift": 0.5,
+          "execute": 1.4,
+          "cryo": 0.2,
+          "emp": 0.45,
+          "graviton": 0.15,
+          "shield": 0.35,
+          "repair": 0.15,
+          "lava": 0.3,
+          "mire": 0.3,
+          "spore": 0,
+          "bomb": 0,
+          "mine": 0
+        },
+        "earlyPulseBoost": 1.8,
+        "midMissileBoost": 1.11,
+        "lateLaserBoost": 1.68,
+        "riftMinWave": 8,
+        "laserMinWave": 8,
+        "missileMinWave": 2,
+        "spotCoreDistTarget": 8.5,
+        "spotCoreDistPenalty": 0.09,
+        "spotPathSafety": 1.35,
+        "spotControlSynergy": 0.1,
+        "spotSpreadPenalty": 0.63,
+        "upgradePriority": 0.85,
+        "upgradeSpendRatio": 0.64,
+        "maxSaveEnergy": 1600,
+        "upgradeCostExp": 0.69,
+        "buildCostExp": 0.3,
+        "heroUpgradeAggressive": false,
+        "heroLevelTarget": 6,
+        "heroCostShare": 0.2,
+        "heroMinWaveForHighLv": 10,
+        "heroOrbitRadius": 100,
+        "heroRetreatHpRatio": 0.22,
+        "novaMinEnemies": 3,
+        "repairThreshold": 0.59,
+        "repairReserveEnergy": 120,
+        "enableExecute": true,
+        "executeMinNormals": 5,
+        "callEarlyEnabled": true,
+        "callEarlyMinTowers": 4
+      },
+      "simScore": 11317,
+      "simMinWave": 70,
+      "sourceVersionKey": "8ed08ae6fb",
+      "tuning": {
+        "overrides": {
+          "cryo": {
+            "cost": 80,
+            "slow": 0.3
+          },
+          "emp": {
+            "rate": 0.2,
+            "stun": 1
+          },
+          "graviton": {
+            "cost": 160,
+            "pull": 100,
+            "rate": 0.15
+          },
+          "rift": {
+            "cost": 300,
+            "pct.boss": 0.002,
+            "pct.elite": 0.005,
+            "pct.normal": 0.01,
+            "rate": 0.15
+          },
+          "shield": {
+            "cost": 250,
+            "range": 120,
+            "regen": 2,
+            "shield": 100
+          }
+        },
+        "tierOverrides": {},
+        "disabled": {
+          "execute": true
+        }
+      },
+      "monsters": {
+        "overrides": {},
+        "growth": {}
+      },
+      "rulesHash": "576181f2a1",
+      "updatedAt": "2026-12-29T18:29:50.297Z"
+    },
+    {
+      "genome": {
+        "wallPreset": 1,
+        "maxWalls": 13,
+        "minPortalPath": 10,
+        "wallBudgetPerTick": 3,
+        "wallKeepEnergy": 150,
+        "towerCaps": {
+          "pulse": 18,
+          "tesla": 26,
+          "missile": 12,
+          "laser": 48,
+          "rift": 6,
+          "execute": 12,
+          "cryo": 6,
+          "emp": 1,
+          "graviton": 2,
+          "shield": 3,
+          "repair": 5,
+          "lava": 6,
+          "mire": 3,
+          "spore": 6,
+          "bomb": 0,
+          "mine": 0
+        },
+        "typeWeights": {
+          "pulse": 0.8,
+          "tesla": 0.9,
+          "missile": 1.3,
+          "laser": 2.8,
+          "rift": 0.5,
+          "execute": 1.4,
+          "cryo": 0.45,
+          "emp": 0.45,
+          "graviton": 0.6,
+          "shield": 0.35,
+          "repair": 0.3,
+          "lava": 0.3,
+          "mire": 0.3,
+          "spore": 0,
+          "bomb": 0,
+          "mine": 0
+        },
+        "earlyPulseBoost": 1.59,
+        "midMissileBoost": 0.91,
+        "lateLaserBoost": 1.11,
+        "riftMinWave": 8,
+        "laserMinWave": 8,
+        "missileMinWave": 2,
+        "spotCoreDistTarget": 7.6,
+        "spotCoreDistPenalty": 0.16,
+        "spotPathSafety": 1.61,
+        "spotControlSynergy": 0.18,
+        "spotSpreadPenalty": 0.39,
+        "upgradePriority": 2.41,
+        "upgradeSpendRatio": 0.41,
+        "maxSaveEnergy": 1600,
+        "upgradeCostExp": 0.52,
+        "buildCostExp": 0.56,
+        "heroUpgradeAggressive": false,
+        "heroLevelTarget": 9,
+        "heroCostShare": 0.29,
+        "heroMinWaveForHighLv": 16,
+        "heroOrbitRadius": 130,
+        "heroRetreatHpRatio": 0.22,
+        "novaMinEnemies": 3,
+        "repairThreshold": 0.72,
+        "repairReserveEnergy": 180,
+        "enableExecute": true,
+        "executeMinNormals": 5,
+        "callEarlyEnabled": true,
+        "callEarlyMinTowers": 4
+      },
+      "simScore": 10500,
+      "simMinWave": 60,
+      "sourceVersionKey": "8ed08ae6fb",
+      "tuning": {
+        "overrides": {
+          "cryo": {
+            "cost": 80,
+            "slow": 0.3
+          },
+          "emp": {
+            "rate": 0.2,
+            "stun": 1
+          },
+          "graviton": {
+            "cost": 160,
+            "pull": 100,
+            "rate": 0.15
+          },
+          "rift": {
+            "cost": 300,
+            "pct.boss": 0.002,
+            "pct.elite": 0.005,
+            "pct.normal": 0.01,
+            "rate": 0.15
+          },
+          "shield": {
+            "cost": 250,
+            "range": 120,
+            "regen": 2,
+            "shield": 100
+          }
+        },
+        "tierOverrides": {},
+        "disabled": {
+          "execute": true
+        }
+      },
+      "monsters": {
+        "overrides": {},
+        "growth": {}
+      },
+      "rulesHash": "576181f2a1",
+      "updatedAt": "2026-12-29T18:34:20.538Z"
+    },
+    {
+      "genome": {
+        "wallPreset": 0,
+        "maxWalls": 38,
+        "minPortalPath": 10,
+        "wallBudgetPerTick": 2,
+        "wallKeepEnergy": 150,
+        "towerCaps": {
+          "pulse": 14,
+          "tesla": 8,
+          "missile": 20,
+          "laser": 64,
+          "rift": 20,
+          "execute": 12,
+          "cryo": 6,
+          "emp": 3,
+          "graviton": 2,
+          "shield": 3,
+          "repair": 5,
+          "lava": 6,
+          "mire": 8,
+          "spore": 6,
+          "bomb": 0,
+          "mine": 0
+        },
+        "typeWeights": {
+          "pulse": 0.5,
+          "tesla": 1.4,
+          "missile": 1.3,
+          "laser": 3.5,
+          "rift": 0.5,
+          "execute": 1.4,
+          "cryo": 0.8,
+          "emp": 0.45,
+          "graviton": 0.35,
+          "shield": 0.8,
+          "repair": 0.3,
+          "lava": 0.7,
+          "mire": 0.3,
+          "spore": 0,
+          "bomb": 0,
+          "mine": 0
+        },
+        "earlyPulseBoost": 1.8,
+        "midMissileBoost": 1.46,
+        "lateLaserBoost": 1.41,
+        "riftMinWave": 6,
+        "laserMinWave": 6,
+        "missileMinWave": 5,
+        "spotCoreDistTarget": 9.1,
+        "spotCoreDistPenalty": 0.24,
+        "spotPathSafety": 0.97,
+        "spotControlSynergy": 0.34,
+        "spotSpreadPenalty": 0.76,
+        "upgradePriority": 1.41,
+        "upgradeSpendRatio": 0.66,
+        "maxSaveEnergy": 1600,
+        "upgradeCostExp": 0.33,
+        "buildCostExp": 0.21,
+        "heroUpgradeAggressive": false,
+        "heroLevelTarget": 6,
+        "heroCostShare": 0.47,
+        "heroMinWaveForHighLv": 16,
+        "heroOrbitRadius": 100,
+        "heroRetreatHpRatio": 0.4,
+        "novaMinEnemies": 2,
+        "repairThreshold": 0.6,
+        "repairReserveEnergy": 180,
+        "enableExecute": true,
+        "executeMinNormals": 5,
+        "callEarlyEnabled": true,
+        "callEarlyMinTowers": 4
+      },
+      "simScore": 10243,
+      "simMinWave": 62,
+      "sourceVersionKey": "8ed08ae6fb",
+      "tuning": {
+        "overrides": {
+          "cryo": {
+            "cost": 80,
+            "slow": 0.3
+          },
+          "emp": {
+            "rate": 0.2,
+            "stun": 1
+          },
+          "graviton": {
+            "cost": 160,
+            "pull": 100,
+            "rate": 0.15
+          },
+          "rift": {
+            "cost": 300,
+            "pct.boss": 0.002,
+            "pct.elite": 0.005,
+            "pct.normal": 0.01,
+            "rate": 0.15
+          },
+          "shield": {
+            "cost": 250,
+            "range": 120,
+            "regen": 2,
+            "shield": 100
+          }
+        },
+        "tierOverrides": {},
+        "disabled": {
+          "execute": true
+        }
+      },
+      "monsters": {
+        "overrides": {},
+        "growth": {}
+      },
+      "rulesHash": "576181f2a1",
+      "updatedAt": "2026-12-29T18:34:20.538Z"
+    },
+    {
+      "genome": {
+        "wallPreset": 0,
+        "maxWalls": 38,
+        "minPortalPath": 10,
+        "wallBudgetPerTick": 2,
+        "wallKeepEnergy": 150,
+        "towerCaps": {
+          "pulse": 14,
+          "tesla": 8,
+          "missile": 20,
+          "laser": 64,
+          "rift": 20,
+          "execute": 12,
+          "cryo": 6,
+          "emp": 3,
+          "graviton": 2,
+          "shield": 3,
+          "repair": 5,
+          "lava": 6,
+          "mire": 8,
+          "spore": 6,
+          "bomb": 0,
+          "mine": 0
+        },
+        "typeWeights": {
+          "pulse": 0.5,
+          "tesla": 1.4,
+          "missile": 1.3,
+          "laser": 2.8,
+          "rift": 0.5,
+          "execute": 1.4,
+          "cryo": 0.8,
+          "emp": 0.45,
+          "graviton": 0.35,
+          "shield": 0.6,
+          "repair": 0.3,
+          "lava": 0.7,
+          "mire": 0.3,
+          "spore": 0,
+          "bomb": 0,
+          "mine": 0
+        },
+        "earlyPulseBoost": 1.8,
+        "midMissileBoost": 1.46,
+        "lateLaserBoost": 1.41,
+        "riftMinWave": 6,
+        "laserMinWave": 6,
+        "missileMinWave": 5,
+        "spotCoreDistTarget": 9.1,
+        "spotCoreDistPenalty": 0.24,
+        "spotPathSafety": 0.97,
+        "spotControlSynergy": 0.34,
+        "spotSpreadPenalty": 0.76,
+        "upgradePriority": 1.41,
+        "upgradeSpendRatio": 0.66,
+        "maxSaveEnergy": 1600,
+        "upgradeCostExp": 0.33,
+        "buildCostExp": 0.21,
+        "heroUpgradeAggressive": false,
+        "heroLevelTarget": 6,
+        "heroCostShare": 0.47,
+        "heroMinWaveForHighLv": 16,
+        "heroOrbitRadius": 100,
+        "heroRetreatHpRatio": 0.4,
+        "novaMinEnemies": 2,
+        "repairThreshold": 0.6,
+        "repairReserveEnergy": 180,
+        "enableExecute": true,
+        "executeMinNormals": 5,
+        "callEarlyEnabled": true,
+        "callEarlyMinTowers": 4
+      },
+      "simScore": 9867,
+      "simMinWave": 60,
+      "sourceVersionKey": "8ed08ae6fb",
+      "tuning": {
+        "overrides": {
+          "cryo": {
+            "cost": 80,
+            "slow": 0.3
+          },
+          "emp": {
+            "rate": 0.2,
+            "stun": 1
+          },
+          "graviton": {
+            "cost": 160,
+            "pull": 100,
+            "rate": 0.15
+          },
+          "rift": {
+            "cost": 300,
+            "pct.boss": 0.002,
+            "pct.elite": 0.005,
+            "pct.normal": 0.01,
+            "rate": 0.15
+          },
+          "shield": {
+            "cost": 250,
+            "range": 120,
+            "regen": 2,
+            "shield": 100
+          }
+        },
+        "tierOverrides": {},
+        "disabled": {
+          "execute": true
+        }
+      },
+      "monsters": {
+        "overrides": {},
+        "growth": {}
+      },
+      "rulesHash": "576181f2a1",
+      "updatedAt": "2026-12-29T18:32:04.862Z"
+    },
+    {
+      "genome": {
+        "wallPreset": 4,
+        "maxWalls": 26,
+        "minPortalPath": 10,
+        "wallBudgetPerTick": 4,
+        "wallKeepEnergy": 72,
+        "towerCaps": {
+          "pulse": 24,
+          "tesla": 20,
+          "missile": 12,
+          "laser": 48,
+          "rift": 6,
+          "execute": 8,
+          "cryo": 6,
+          "emp": 3,
+          "graviton": 3,
+          "shield": 3,
+          "repair": 2,
+          "lava": 3,
+          "mire": 4,
+          "spore": 10,
+          "bomb": 0,
+          "mine": 0
+        },
+        "typeWeights": {
+          "pulse": 0.94,
+          "tesla": 1.4,
+          "missile": 0.77,
+          "laser": 0.9,
+          "rift": 0.5,
+          "execute": 1.4,
+          "cryo": 0,
+          "emp": 0.2,
+          "graviton": 0.35,
+          "shield": 0.35,
+          "repair": 0.15,
+          "lava": 0.18,
+          "mire": 0.3,
+          "spore": 0.7,
+          "bomb": 0,
+          "mine": 0
+        },
+        "earlyPulseBoost": 1.8,
+        "midMissileBoost": 1.11,
+        "lateLaserBoost": 1.68,
+        "riftMinWave": 6,
+        "laserMinWave": 8,
+        "missileMinWave": 2,
+        "spotCoreDistTarget": 8.5,
+        "spotCoreDistPenalty": 0.17,
+        "spotPathSafety": 1.22,
+        "spotControlSynergy": 0.1,
+        "spotSpreadPenalty": 0.63,
+        "upgradePriority": 1.89,
+        "upgradeSpendRatio": 0.81,
+        "maxSaveEnergy": 1600,
+        "upgradeCostExp": 0.69,
+        "buildCostExp": 0.38,
+        "heroUpgradeAggressive": false,
+        "heroLevelTarget": 6,
+        "heroCostShare": 0.33,
+        "heroMinWaveForHighLv": 12,
+        "heroOrbitRadius": 160,
+        "heroRetreatHpRatio": 0.22,
+        "novaMinEnemies": 3,
+        "repairThreshold": 0.59,
+        "repairReserveEnergy": 120,
+        "enableExecute": true,
+        "executeMinNormals": 5,
+        "callEarlyEnabled": true,
+        "callEarlyMinTowers": 3
+      },
+      "simScore": 9755,
+      "simMinWave": 61,
+      "sourceVersionKey": "8ed08ae6fb",
+      "tuning": {
+        "overrides": {
+          "cryo": {
+            "cost": 80,
+            "slow": 0.3
+          },
+          "emp": {
+            "rate": 0.2,
+            "stun": 1
+          },
+          "graviton": {
+            "cost": 160,
+            "pull": 100,
+            "rate": 0.15
+          },
+          "rift": {
+            "cost": 300,
+            "pct.boss": 0.002,
+            "pct.elite": 0.005,
+            "pct.normal": 0.01,
+            "rate": 0.15
+          },
+          "shield": {
+            "cost": 250,
+            "range": 120,
+            "regen": 2,
+            "shield": 100
+          }
+        },
+        "tierOverrides": {},
+        "disabled": {
+          "execute": true
+        }
+      },
+      "monsters": {
+        "overrides": {},
+        "growth": {}
+      },
+      "rulesHash": "576181f2a1",
+      "updatedAt": "2026-12-29T18:34:20.538Z"
+    },
+    {
+      "genome": {
+        "wallPreset": 0,
+        "maxWalls": 26,
+        "minPortalPath": 10,
+        "wallBudgetPerTick": 2,
+        "wallKeepEnergy": 150,
+        "towerCaps": {
+          "pulse": 14,
+          "tesla": 8,
+          "missile": 12,
+          "laser": 48,
+          "rift": 6,
+          "execute": 12,
+          "cryo": 6,
+          "emp": 3,
+          "graviton": 1,
+          "shield": 1,
+          "repair": 2,
+          "lava": 5,
+          "mire": 4,
+          "spore": 6,
+          "bomb": 0,
+          "mine": 0
+        },
+        "typeWeights": {
+          "pulse": 0.5,
+          "tesla": 0.9,
+          "missile": 1.3,
+          "laser": 3.5,
+          "rift": 0.5,
+          "execute": 1.4,
+          "cryo": 0.8,
+          "emp": 0.45,
+          "graviton": 0.35,
+          "shield": 0.52,
+          "repair": 0.15,
+          "lava": 0.7,
+          "mire": 0.3,
+          "spore": 0,
+          "bomb": 0,
+          "mine": 0
+        },
+        "earlyPulseBoost": 1.8,
+        "midMissileBoost": 1.46,
+        "lateLaserBoost": 1.41,
+        "riftMinWave": 6,
+        "laserMinWave": 8,
+        "missileMinWave": 2,
+        "spotCoreDistTarget": 8.5,
+        "spotCoreDistPenalty": 0.09,
+        "spotPathSafety": 1.35,
+        "spotControlSynergy": 0.1,
+        "spotSpreadPenalty": 0.63,
+        "upgradePriority": 1.41,
+        "upgradeSpendRatio": 0.66,
+        "maxSaveEnergy": 1600,
+        "upgradeCostExp": 0.69,
+        "buildCostExp": 0.21,
+        "heroUpgradeAggressive": false,
+        "heroLevelTarget": 6,
+        "heroCostShare": 0.2,
+        "heroMinWaveForHighLv": 16,
+        "heroOrbitRadius": 100,
+        "heroRetreatHpRatio": 0.4,
+        "novaMinEnemies": 3,
+        "repairThreshold": 0.59,
+        "repairReserveEnergy": 120,
+        "enableExecute": true,
+        "executeMinNormals": 5,
+        "callEarlyEnabled": true,
+        "callEarlyMinTowers": 4
+      },
+      "simScore": 9473,
+      "simMinWave": 48,
+      "sourceVersionKey": "8ed08ae6fb",
+      "tuning": {
+        "overrides": {
+          "cryo": {
+            "cost": 80,
+            "slow": 0.3
+          },
+          "emp": {
+            "rate": 0.2,
+            "stun": 1
+          },
+          "graviton": {
+            "cost": 160,
+            "pull": 100,
+            "rate": 0.15
+          },
+          "rift": {
+            "cost": 300,
+            "pct.boss": 0.002,
+            "pct.elite": 0.005,
+            "pct.normal": 0.01,
+            "rate": 0.15
+          },
+          "shield": {
+            "cost": 250,
+            "range": 120,
+            "regen": 2,
+            "shield": 100
+          }
+        },
+        "tierOverrides": {},
+        "disabled": {
+          "execute": true
+        }
+      },
+      "monsters": {
+        "overrides": {},
+        "growth": {}
+      },
+      "rulesHash": "576181f2a1",
+      "updatedAt": "2026-12-29T18:37:10.190Z"
+    },
+    {
+      "genome": {
+        "wallPreset": 3,
+        "maxWalls": 38,
+        "minPortalPath": 10,
+        "wallBudgetPerTick": 4,
+        "wallKeepEnergy": 80,
+        "towerCaps": {
+          "pulse": 18,
+          "tesla": 20,
+          "missile": 20,
+          "laser": 34,
+          "rift": 6,
+          "execute": 4,
+          "cryo": 6,
+          "emp": 5,
+          "graviton": 3,
+          "shield": 2,
+          "repair": 5,
+          "lava": 10,
+          "mire": 3,
+          "spore": 3,
+          "bomb": 0,
+          "mine": 0
+        },
+        "typeWeights": {
+          "pulse": 0.5,
+          "tesla": 0.5,
+          "missile": 1.3,
+          "laser": 2.8,
+          "rift": 0.5,
+          "execute": 1.4,
+          "cryo": 0.45,
+          "emp": 0.2,
+          "graviton": 0.6,
+          "shield": 0.6,
+          "repair": 0.3,
+          "lava": 0,
+          "mire": 0.3,
+          "spore": 0,
+          "bomb": 0.66,
+          "mine": 0
+        },
+        "earlyPulseBoost": 1.66,
+        "midMissileBoost": 0.91,
+        "lateLaserBoost": 1.11,
+        "riftMinWave": 6,
+        "laserMinWave": 4,
+        "missileMinWave": 5,
+        "spotCoreDistTarget": 7.6,
+        "spotCoreDistPenalty": 0.12,
+        "spotPathSafety": 1.61,
+        "spotControlSynergy": 0.12,
+        "spotSpreadPenalty": 0.39,
+        "upgradePriority": 1.98,
+        "upgradeSpendRatio": 0.52,
+        "maxSaveEnergy": 1600,
+        "upgradeCostExp": 0.52,
+        "buildCostExp": 0.56,
+        "heroUpgradeAggressive": false,
+        "heroLevelTarget": 9,
+        "heroCostShare": 0.29,
+        "heroMinWaveForHighLv": 16,
+        "heroOrbitRadius": 130,
+        "heroRetreatHpRatio": 0.4,
+        "novaMinEnemies": 2,
+        "repairThreshold": 0.72,
+        "repairReserveEnergy": 180,
+        "enableExecute": true,
+        "executeMinNormals": 5,
+        "callEarlyEnabled": true,
+        "callEarlyMinTowers": 5
+      },
+      "simScore": 9208,
+      "simMinWave": 45,
+      "sourceVersionKey": "8ed08ae6fb",
+      "tuning": {
+        "overrides": {
+          "cryo": {
+            "cost": 80,
+            "slow": 0.3
+          },
+          "emp": {
+            "rate": 0.2,
+            "stun": 1
+          },
+          "graviton": {
+            "cost": 160,
+            "pull": 100,
+            "rate": 0.15
+          },
+          "rift": {
+            "cost": 300,
+            "pct.boss": 0.002,
+            "pct.elite": 0.005,
+            "pct.normal": 0.01,
+            "rate": 0.15
+          },
+          "shield": {
+            "cost": 250,
+            "range": 120,
+            "regen": 2,
+            "shield": 100
+          }
+        },
+        "tierOverrides": {},
+        "disabled": {
+          "execute": true
+        }
+      },
+      "monsters": {
+        "overrides": {},
+        "growth": {}
+      },
+      "rulesHash": "576181f2a1",
+      "updatedAt": "2026-12-29T18:37:10.190Z"
+    },
+    {
+      "genome": {
+        "wallPreset": 3,
+        "maxWalls": 38,
+        "minPortalPath": 10,
+        "wallBudgetPerTick": 4,
+        "wallKeepEnergy": 80,
+        "towerCaps": {
+          "pulse": 18,
+          "tesla": 20,
+          "missile": 20,
+          "laser": 34,
+          "rift": 6,
+          "execute": 4,
+          "cryo": 6,
+          "emp": 5,
+          "graviton": 2,
+          "shield": 2,
+          "repair": 5,
+          "lava": 10,
+          "mire": 3,
+          "spore": 3,
+          "bomb": 0,
+          "mine": 0
+        },
+        "typeWeights": {
+          "pulse": 0.5,
+          "tesla": 0.5,
+          "missile": 1.3,
+          "laser": 2.8,
+          "rift": 0.5,
+          "execute": 1.4,
+          "cryo": 0.45,
+          "emp": 0.2,
+          "graviton": 0.6,
+          "shield": 0.6,
+          "repair": 0.3,
+          "lava": 0.28,
+          "mire": 0.3,
+          "spore": 0,
+          "bomb": 0,
+          "mine": 0.8
+        },
+        "earlyPulseBoost": 1.8,
+        "midMissileBoost": 0.91,
+        "lateLaserBoost": 1.11,
+        "riftMinWave": 6,
+        "laserMinWave": 4,
+        "missileMinWave": 5,
+        "spotCoreDistTarget": 7.6,
+        "spotCoreDistPenalty": 0.12,
+        "spotPathSafety": 1.61,
+        "spotControlSynergy": 0.18,
+        "spotSpreadPenalty": 0.43,
+        "upgradePriority": 2.41,
+        "upgradeSpendRatio": 0.41,
+        "maxSaveEnergy": 1600,
+        "upgradeCostExp": 0.52,
+        "buildCostExp": 0.56,
+        "heroUpgradeAggressive": false,
+        "heroLevelTarget": 9,
+        "heroCostShare": 0.29,
+        "heroMinWaveForHighLv": 16,
+        "heroOrbitRadius": 130,
+        "heroRetreatHpRatio": 0.4,
+        "novaMinEnemies": 2,
+        "repairThreshold": 0.72,
+        "repairReserveEnergy": 180,
+        "enableExecute": true,
+        "executeMinNormals": 5,
+        "callEarlyEnabled": true,
+        "callEarlyMinTowers": 5
+      },
+      "simScore": 8933,
+      "simMinWave": 40,
+      "sourceVersionKey": "8ed08ae6fb",
+      "tuning": {
+        "overrides": {
+          "cryo": {
+            "cost": 80,
+            "slow": 0.3
+          },
+          "emp": {
+            "rate": 0.2,
+            "stun": 1
+          },
+          "graviton": {
+            "cost": 160,
+            "pull": 100,
+            "rate": 0.15
+          },
+          "rift": {
+            "cost": 300,
+            "pct.boss": 0.002,
+            "pct.elite": 0.005,
+            "pct.normal": 0.01,
+            "rate": 0.15
+          },
+          "shield": {
+            "cost": 250,
+            "range": 120,
+            "regen": 2,
+            "shield": 100
+          }
+        },
+        "tierOverrides": {},
+        "disabled": {
+          "execute": true
+        }
+      },
+      "monsters": {
+        "overrides": {},
+        "growth": {}
+      },
+      "rulesHash": "576181f2a1",
+      "updatedAt": "2026-12-29T18:40:39.927Z"
+    },
+    {
+      "genome": {
+        "wallPreset": 3,
+        "maxWalls": 38,
+        "minPortalPath": 10,
+        "wallBudgetPerTick": 4,
+        "wallKeepEnergy": 80,
+        "towerCaps": {
+          "pulse": 24,
+          "tesla": 20,
+          "missile": 20,
+          "laser": 34,
+          "rift": 6,
+          "execute": 4,
+          "cryo": 6,
+          "emp": 5,
+          "graviton": 2,
+          "shield": 2,
+          "repair": 5,
+          "lava": 10,
+          "mire": 3,
+          "spore": 3,
+          "bomb": 0,
+          "mine": 0
+        },
+        "typeWeights": {
+          "pulse": 0.5,
+          "tesla": 0.5,
+          "missile": 1.3,
+          "laser": 2.8,
+          "rift": 0.5,
+          "execute": 1.4,
+          "cryo": 0.51,
+          "emp": 0.2,
+          "graviton": 0.6,
+          "shield": 0.6,
+          "repair": 0.3,
+          "lava": 0,
+          "mire": 0.3,
+          "spore": 0,
+          "bomb": 0,
+          "mine": 0
+        },
+        "earlyPulseBoost": 1.8,
+        "midMissileBoost": 0.91,
+        "lateLaserBoost": 1.11,
+        "riftMinWave": 6,
+        "laserMinWave": 4,
+        "missileMinWave": 5,
+        "spotCoreDistTarget": 7.6,
+        "spotCoreDistPenalty": 0.12,
+        "spotPathSafety": 1.61,
+        "spotControlSynergy": 0.18,
+        "spotSpreadPenalty": 0.39,
+        "upgradePriority": 2.41,
+        "upgradeSpendRatio": 0.41,
+        "maxSaveEnergy": 1600,
+        "upgradeCostExp": 0.44,
+        "buildCostExp": 0.56,
+        "heroUpgradeAggressive": false,
+        "heroLevelTarget": 9,
+        "heroCostShare": 0.29,
+        "heroMinWaveForHighLv": 14,
+        "heroOrbitRadius": 130,
+        "heroRetreatHpRatio": 0.4,
+        "novaMinEnemies": 2,
+        "repairThreshold": 0.72,
+        "repairReserveEnergy": 180,
+        "enableExecute": true,
+        "executeMinNormals": 5,
+        "callEarlyEnabled": true,
+        "callEarlyMinTowers": 5
+      },
+      "simScore": 8900,
+      "simMinWave": 40,
+      "sourceVersionKey": "8ed08ae6fb",
+      "tuning": {
+        "overrides": {
+          "cryo": {
+            "cost": 80,
+            "slow": 0.3
+          },
+          "emp": {
+            "rate": 0.2,
+            "stun": 1
+          },
+          "graviton": {
+            "cost": 160,
+            "pull": 100,
+            "rate": 0.15
+          },
+          "rift": {
+            "cost": 300,
+            "pct.boss": 0.002,
+            "pct.elite": 0.005,
+            "pct.normal": 0.01,
+            "rate": 0.15
+          },
+          "shield": {
+            "cost": 250,
+            "range": 120,
+            "regen": 2,
+            "shield": 100
+          }
+        },
+        "tierOverrides": {},
+        "disabled": {
+          "execute": true
+        }
+      },
+      "monsters": {
+        "overrides": {},
+        "growth": {}
+      },
+      "rulesHash": "576181f2a1",
+      "updatedAt": "2026-12-29T18:37:10.190Z"
+    },
+    {
+      "genome": {
+        "wallPreset": 4,
+        "maxWalls": 26,
+        "minPortalPath": 10,
+        "wallBudgetPerTick": 4,
+        "wallKeepEnergy": 40,
+        "towerCaps": {
+          "pulse": 24,
+          "tesla": 8,
+          "missile": 40,
+          "laser": 20,
+          "rift": 6,
+          "execute": 8,
+          "cryo": 6,
+          "emp": 3,
+          "graviton": 2,
+          "shield": 2,
+          "repair": 2,
+          "lava": 3,
+          "mire": 8,
+          "spore": 10,
+          "bomb": 0,
+          "mine": 0
+        },
+        "typeWeights": {
+          "pulse": 1.2,
+          "tesla": 1.4,
+          "missile": 2.4,
+          "laser": 0.9,
+          "rift": 1,
+          "execute": 1.4,
+          "cryo": 0.8,
+          "emp": 0.2,
+          "graviton": 0.35,
+          "shield": 0.6,
+          "repair": 0.3,
+          "lava": 0.3,
+          "mire": 0,
+          "spore": 0.7,
+          "bomb": 0,
+          "mine": 0
+        },
+        "earlyPulseBoost": 2.5,
+        "midMissileBoost": 1.59,
+        "lateLaserBoost": 1.13,
+        "riftMinWave": 6,
+        "laserMinWave": 6,
+        "missileMinWave": 3,
+        "spotCoreDistTarget": 7.7,
+        "spotCoreDistPenalty": 0.17,
+        "spotPathSafety": 1.22,
+        "spotControlSynergy": 0.25,
+        "spotSpreadPenalty": 0.43,
+        "upgradePriority": 1.89,
+        "upgradeSpendRatio": 0.81,
+        "maxSaveEnergy": 1600,
+        "upgradeCostExp": 0.61,
+        "buildCostExp": 0.38,
+        "heroUpgradeAggressive": false,
+        "heroLevelTarget": 5,
+        "heroCostShare": 0.38,
+        "heroMinWaveForHighLv": 14,
+        "heroOrbitRadius": 160,
+        "heroRetreatHpRatio": 0.22,
+        "novaMinEnemies": 4,
+        "repairThreshold": 0.54,
+        "repairReserveEnergy": 180,
+        "enableExecute": true,
+        "executeMinNormals": 5,
+        "callEarlyEnabled": true,
+        "callEarlyMinTowers": 3
+      },
+      "simScore": 8833,
+      "simMinWave": 40,
+      "sourceVersionKey": "8ed08ae6fb",
+      "tuning": {
+        "overrides": {
+          "cryo": {
+            "cost": 80,
+            "slow": 0.3
+          },
+          "emp": {
+            "rate": 0.2,
+            "stun": 1
+          },
+          "graviton": {
+            "cost": 160,
+            "pull": 100,
+            "rate": 0.15
+          },
+          "rift": {
+            "cost": 300,
+            "pct.boss": 0.002,
+            "pct.elite": 0.005,
+            "pct.normal": 0.01,
+            "rate": 0.15
+          },
+          "shield": {
+            "cost": 250,
+            "range": 120,
+            "regen": 2,
+            "shield": 100
+          }
+        },
+        "tierOverrides": {},
+        "disabled": {
+          "execute": true
+        }
+      },
+      "monsters": {
+        "overrides": {},
+        "growth": {}
+      },
+      "rulesHash": "576181f2a1",
+      "updatedAt": "2026-12-29T18:32:04.862Z"
+    },
+    {
+      "genome": {
+        "wallPreset": 4,
+        "maxWalls": 26,
+        "minPortalPath": 10,
+        "wallBudgetPerTick": 4,
+        "wallKeepEnergy": 40,
+        "towerCaps": {
+          "pulse": 24,
+          "tesla": 8,
+          "missile": 40,
+          "laser": 20,
+          "rift": 6,
+          "execute": 8,
+          "cryo": 6,
+          "emp": 3,
+          "graviton": 2,
+          "shield": 2,
+          "repair": 2,
+          "lava": 3,
+          "mire": 8,
+          "spore": 10,
+          "bomb": 0,
+          "mine": 0
+        },
+        "typeWeights": {
+          "pulse": 1.2,
+          "tesla": 1.4,
+          "missile": 2.4,
+          "laser": 0.9,
+          "rift": 1.17,
+          "execute": 1.4,
+          "cryo": 0.8,
+          "emp": 0.2,
+          "graviton": 0.35,
+          "shield": 0.6,
+          "repair": 0.29,
+          "lava": 0.3,
+          "mire": 0,
+          "spore": 0.7,
+          "bomb": 0,
+          "mine": 0.46
+        },
+        "earlyPulseBoost": 2.5,
+        "midMissileBoost": 1.59,
+        "lateLaserBoost": 1.13,
+        "riftMinWave": 4,
+        "laserMinWave": 6,
+        "missileMinWave": 3,
+        "spotCoreDistTarget": 7.7,
+        "spotCoreDistPenalty": 0.17,
+        "spotPathSafety": 1.22,
+        "spotControlSynergy": 0.25,
+        "spotSpreadPenalty": 0.43,
+        "upgradePriority": 1.89,
+        "upgradeSpendRatio": 0.81,
+        "maxSaveEnergy": 1600,
+        "upgradeCostExp": 0.61,
+        "buildCostExp": 0.38,
+        "heroUpgradeAggressive": false,
+        "heroLevelTarget": 5,
+        "heroCostShare": 0.38,
+        "heroMinWaveForHighLv": 14,
+        "heroOrbitRadius": 160,
+        "heroRetreatHpRatio": 0.22,
+        "novaMinEnemies": 4,
+        "repairThreshold": 0.54,
+        "repairReserveEnergy": 180,
+        "enableExecute": true,
+        "executeMinNormals": 5,
+        "callEarlyEnabled": true,
+        "callEarlyMinTowers": 3
+      },
+      "simScore": 8833,
+      "simMinWave": 40,
+      "sourceVersionKey": "8ed08ae6fb",
+      "tuning": {
+        "overrides": {
+          "cryo": {
+            "cost": 80,
+            "slow": 0.3
+          },
+          "emp": {
+            "rate": 0.2,
+            "stun": 1
+          },
+          "graviton": {
+            "cost": 160,
+            "pull": 100,
+            "rate": 0.15
+          },
+          "rift": {
+            "cost": 300,
+            "pct.boss": 0.002,
+            "pct.elite": 0.005,
+            "pct.normal": 0.01,
+            "rate": 0.15
+          },
+          "shield": {
+            "cost": 250,
+            "range": 120,
+            "regen": 2,
+            "shield": 100
+          }
+        },
+        "tierOverrides": {},
+        "disabled": {
+          "execute": true
+        }
+      },
+      "monsters": {
+        "overrides": {},
+        "growth": {}
+      },
+      "rulesHash": "576181f2a1",
+      "updatedAt": "2026-12-29T18:34:20.538Z"
+    },
+    {
+      "genome": {
+        "wallPreset": 2,
+        "maxWalls": 38,
+        "minPortalPath": 10,
+        "wallBudgetPerTick": 5,
+        "wallKeepEnergy": 80,
+        "towerCaps": {
+          "pulse": 18,
+          "tesla": 20,
+          "missile": 20,
+          "laser": 23,
+          "rift": 6,
+          "execute": 5,
+          "cryo": 6,
+          "emp": 5,
+          "graviton": 2,
+          "shield": 2,
+          "repair": 4,
+          "lava": 10,
+          "mire": 3,
+          "spore": 3,
+          "bomb": 0,
+          "mine": 0
+        },
+        "typeWeights": {
+          "pulse": 0.5,
+          "tesla": 0.5,
+          "missile": 1.3,
+          "laser": 2.8,
+          "rift": 0.5,
+          "execute": 1.4,
+          "cryo": 0.45,
+          "emp": 0.2,
+          "graviton": 0.57,
+          "shield": 0.6,
+          "repair": 0.24,
+          "lava": 0,
+          "mire": 0.3,
+          "spore": 0,
+          "bomb": 0,
+          "mine": 0
+        },
+        "earlyPulseBoost": 1.8,
+        "midMissileBoost": 1.11,
+        "lateLaserBoost": 1.11,
+        "riftMinWave": 6,
+        "laserMinWave": 4,
+        "missileMinWave": 5,
+        "spotCoreDistTarget": 7.6,
+        "spotCoreDistPenalty": 0.12,
+        "spotPathSafety": 1.61,
+        "spotControlSynergy": 0.18,
+        "spotSpreadPenalty": 0.39,
+        "upgradePriority": 2.41,
+        "upgradeSpendRatio": 0.41,
+        "maxSaveEnergy": 1600,
+        "upgradeCostExp": 0.52,
+        "buildCostExp": 0.56,
+        "heroUpgradeAggressive": false,
+        "heroLevelTarget": 9,
+        "heroCostShare": 0.27,
+        "heroMinWaveForHighLv": 16,
+        "heroOrbitRadius": 130,
+        "heroRetreatHpRatio": 0.4,
+        "novaMinEnemies": 2,
+        "repairThreshold": 0.72,
+        "repairReserveEnergy": 180,
+        "enableExecute": true,
+        "executeMinNormals": 5,
+        "callEarlyEnabled": true,
+        "callEarlyMinTowers": 5
+      },
+      "simScore": 8833,
+      "simMinWave": 40,
+      "sourceVersionKey": "8ed08ae6fb",
+      "tuning": {
+        "overrides": {
+          "cryo": {
+            "cost": 80,
+            "slow": 0.3
+          },
+          "emp": {
+            "rate": 0.2,
+            "stun": 1
+          },
+          "graviton": {
+            "cost": 160,
+            "pull": 100,
+            "rate": 0.15
+          },
+          "rift": {
+            "cost": 300,
+            "pct.boss": 0.002,
+            "pct.elite": 0.005,
+            "pct.normal": 0.01,
+            "rate": 0.15
+          },
+          "shield": {
+            "cost": 250,
+            "range": 120,
+            "regen": 2,
+            "shield": 100
+          }
+        },
+        "tierOverrides": {},
+        "disabled": {
+          "execute": true
+        }
+      },
+      "monsters": {
+        "overrides": {},
+        "growth": {}
+      },
+      "rulesHash": "576181f2a1",
+      "updatedAt": "2026-12-29T18:40:39.927Z"
+    },
+    {
+      "genome": {
+        "wallPreset": 1,
+        "maxWalls": 38,
+        "minPortalPath": 10,
+        "wallBudgetPerTick": 4,
+        "wallKeepEnergy": 80,
+        "towerCaps": {
+          "pulse": 18,
+          "tesla": 20,
+          "missile": 20,
+          "laser": 24,
+          "rift": 6,
+          "execute": 4,
+          "cryo": 6,
+          "emp": 5,
+          "graviton": 2,
+          "shield": 2,
+          "repair": 5,
+          "lava": 10,
+          "mire": 3,
+          "spore": 3,
+          "bomb": 0,
+          "mine": 0
+        },
+        "typeWeights": {
+          "pulse": 0.5,
+          "tesla": 0.62,
+          "missile": 1.3,
+          "laser": 2.8,
+          "rift": 0.5,
+          "execute": 1.4,
+          "cryo": 0.45,
+          "emp": 0.2,
+          "graviton": 0.57,
+          "shield": 0.6,
+          "repair": 0.24,
+          "lava": 0,
+          "mire": 0.3,
+          "spore": 0,
+          "bomb": 0,
+          "mine": 0.73
+        },
+        "earlyPulseBoost": 1.8,
+        "midMissileBoost": 1.11,
+        "lateLaserBoost": 1.11,
+        "riftMinWave": 6,
+        "laserMinWave": 4,
+        "missileMinWave": 5,
+        "spotCoreDistTarget": 7.6,
+        "spotCoreDistPenalty": 0.12,
+        "spotPathSafety": 1.61,
+        "spotControlSynergy": 0.18,
+        "spotSpreadPenalty": 0.39,
+        "upgradePriority": 2.41,
+        "upgradeSpendRatio": 0.41,
+        "maxSaveEnergy": 1600,
+        "upgradeCostExp": 0.52,
+        "buildCostExp": 0.56,
+        "heroUpgradeAggressive": false,
+        "heroLevelTarget": 9,
+        "heroCostShare": 0.27,
+        "heroMinWaveForHighLv": 16,
+        "heroOrbitRadius": 130,
+        "heroRetreatHpRatio": 0.4,
+        "novaMinEnemies": 2,
+        "repairThreshold": 0.65,
+        "repairReserveEnergy": 180,
+        "enableExecute": true,
+        "executeMinNormals": 5,
+        "callEarlyEnabled": true,
+        "callEarlyMinTowers": 5
+      },
+      "simScore": 8800,
+      "simMinWave": 40,
+      "sourceVersionKey": "8ed08ae6fb",
+      "tuning": {
+        "overrides": {
+          "cryo": {
+            "cost": 80,
+            "slow": 0.3
+          },
+          "emp": {
+            "rate": 0.2,
+            "stun": 1
+          },
+          "graviton": {
+            "cost": 160,
+            "pull": 100,
+            "rate": 0.15
+          },
+          "rift": {
+            "cost": 300,
+            "pct.boss": 0.002,
+            "pct.elite": 0.005,
+            "pct.normal": 0.01,
+            "rate": 0.15
+          },
+          "shield": {
+            "cost": 250,
+            "range": 120,
+            "regen": 2,
+            "shield": 100
+          }
+        },
+        "tierOverrides": {},
+        "disabled": {
+          "execute": true
+        }
+      },
+      "monsters": {
+        "overrides": {},
+        "growth": {}
+      },
+      "rulesHash": "576181f2a1",
+      "updatedAt": "2026-12-29T18:37:10.190Z"
+    },
+    {
+      "genome": {
+        "wallPreset": 3,
+        "maxWalls": 38,
+        "minPortalPath": 10,
+        "wallBudgetPerTick": 4,
+        "wallKeepEnergy": 80,
+        "towerCaps": {
+          "pulse": 18,
+          "tesla": 20,
+          "missile": 20,
+          "laser": 34,
+          "rift": 6,
+          "execute": 4,
+          "cryo": 6,
+          "emp": 5,
+          "graviton": 2,
+          "shield": 2,
+          "repair": 5,
+          "lava": 10,
+          "mire": 3,
+          "spore": 3,
+          "bomb": 0,
+          "mine": 0
+        },
+        "typeWeights": {
+          "pulse": 0.5,
+          "tesla": 0.5,
+          "missile": 1.3,
+          "laser": 2.8,
+          "rift": 0,
+          "execute": 1.4,
+          "cryo": 0.3,
+          "emp": 0.2,
+          "graviton": 0.57,
+          "shield": 0.6,
+          "repair": 0.24,
+          "lava": 0,
+          "mire": 0.3,
+          "spore": 0,
+          "bomb": 0,
+          "mine": 0
+        },
+        "earlyPulseBoost": 1.69,
+        "midMissileBoost": 1.11,
+        "lateLaserBoost": 1.11,
+        "riftMinWave": 6,
+        "laserMinWave": 4,
+        "missileMinWave": 5,
+        "spotCoreDistTarget": 7.6,
+        "spotCoreDistPenalty": 0.12,
+        "spotPathSafety": 1.61,
+        "spotControlSynergy": 0.18,
+        "spotSpreadPenalty": 0.34,
+        "upgradePriority": 2.17,
+        "upgradeSpendRatio": 0.41,
+        "maxSaveEnergy": 1600,
+        "upgradeCostExp": 0.52,
+        "buildCostExp": 0.56,
+        "heroUpgradeAggressive": false,
+        "heroLevelTarget": 9,
+        "heroCostShare": 0.27,
+        "heroMinWaveForHighLv": 16,
+        "heroOrbitRadius": 130,
+        "heroRetreatHpRatio": 0.4,
+        "novaMinEnemies": 2,
+        "repairThreshold": 0.72,
+        "repairReserveEnergy": 180,
+        "enableExecute": true,
+        "executeMinNormals": 5,
+        "callEarlyEnabled": true,
+        "callEarlyMinTowers": 5
+      },
+      "simScore": 8690,
+      "simMinWave": 38,
+      "sourceVersionKey": "8ed08ae6fb",
+      "tuning": {
+        "overrides": {
+          "cryo": {
+            "cost": 80,
+            "slow": 0.3
+          },
+          "emp": {
+            "rate": 0.2,
+            "stun": 1
+          },
+          "graviton": {
+            "cost": 160,
+            "pull": 100,
+            "rate": 0.15
+          },
+          "rift": {
+            "cost": 300,
+            "pct.boss": 0.002,
+            "pct.elite": 0.005,
+            "pct.normal": 0.01,
+            "rate": 0.15
+          },
+          "shield": {
+            "cost": 250,
+            "range": 120,
+            "regen": 2,
+            "shield": 100
+          }
+        },
+        "tierOverrides": {},
+        "disabled": {
+          "execute": true
+        }
+      },
+      "monsters": {
+        "overrides": {},
+        "growth": {}
+      },
+      "rulesHash": "576181f2a1",
+      "updatedAt": "2026-12-29T18:40:39.927Z"
+    }
+  ],
+  "updatedAt": "2026-12-29T18:45:23.151Z"
+}
