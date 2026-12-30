@@ -1459,7 +1459,12 @@ class Renderer {
         ctx.fillRect(bx - 1, by + 5, bw + 2, 4);
         ctx.fillStyle = COLORS.lime;
         ctx.fillRect(bx, by + 6, bw * defRatio, 2.2);
-        if (e.fuseActive) this.drawRing(k, ox, oy, e.x, e.y, 'rgba(255,106,26,0.85)', e.r + 7, 1.6, 0.9, now * 5, [4, 3]);
+        if (e.fuseActive) {
+          this.drawRing(k, ox, oy, e.x, e.y, 'rgba(255,106,26,0.85)', e.r + 7, 1.6, 0.9, now * 5, [4, 3]);
+          // drawRing 不还原旋转矩阵与透明度，画完警戒圈立即归位，避免后续血条跟着旋转甩飞
+          ctx.setTransform(k, 0, 0, k, ox, oy);
+          ctx.globalAlpha = 1;
+        }
       }
       if (e.hp >= e.maxHp) continue;
       const w = Math.max(18, e.r * 2);
