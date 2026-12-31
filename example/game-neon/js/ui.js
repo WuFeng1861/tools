@@ -101,8 +101,7 @@ const UI = {
       s.dataset.type = type;
       const tag = d.once ? '<span class="tag">一次性</span>' : d.field ? '<span class="tag tag-field">地面</span>' : d.manual ? '<span class="tag tag-manual">手动</span>' : '';
       s.title = `${d.name}（${CAT_NAMES[d.cat]} · 快捷键 ${key}${d.once ? ' · 一次性' : ''}${d.field ? ' · 地面' : ''}${d.manual ? ' · 手动' : ''}）：${towerDesc(type)}`;
-      s.innerHTML = `<span class="cat-stripe" style="background:${CAT_COLORS[d.cat]}"></span><span class="hotkey">${key}</span>${tag}<canvas width="40" height="40"></canvas><span class="name">${d.name}</span><span class="cost">${d.cost}</span>`;
-      game.renderer.drawIcon(s.querySelector('canvas'), type);
+      s.innerHTML = `<span class="cat-stripe" style="background:${CAT_COLORS[d.cat]}"></span><span class="hotkey">${key}</span>${tag}<img src="${game.renderer.iconDataURL(type)}" width="40" height="40" alt="" draggable="false" /><span class="name">${d.name}</span><span class="cost">${d.cost}</span>`;
       s.addEventListener('click', () => game.setBuildType(game.buildType === type ? null : type));
       wrap.appendChild(s);
     });
@@ -135,11 +134,14 @@ const UI = {
     }
     this.text('core-text', `${Math.ceil(game.coreHp)} / ${game.coreMax}`);
     const ratio = clamp(game.coreHp / game.coreMax, 0, 1);
-    this.el['core-fill'].style.width = `${ratio * 100}%`;
-    this.el['core-fill'].style.background = ratio > 0.5 ? 'linear-gradient(90deg,#19e3ff,#39ffa0)' : ratio > 0.25 ? 'linear-gradient(90deg,#ffb347,#ffe74a)' : 'linear-gradient(90deg,#ff3b6b,#ff4fd8)';
-    this.el['core-shield-fill'].style.width = `${clamp(game.coreShieldTotal() / game.coreMax, 0, 1) * 100}%`;
+    this.el['core-fill'].style.transform = `scaleX(${ratio})`;
+    if (this._coreTier !== (ratio > 0.5 ? 2 : ratio > 0.25 ? 1 : 0)) {
+      this._coreTier = ratio > 0.5 ? 2 : ratio > 0.25 ? 1 : 0;
+      this.el['core-fill'].style.background = this._coreTier === 2 ? 'linear-gradient(90deg,#19e3ff,#39ffa0)' : this._coreTier === 1 ? 'linear-gradient(90deg,#ffb347,#ffe74a)' : 'linear-gradient(90deg,#ff3b6b,#ff4fd8)';
+    }
+    this.el['core-shield-fill'].style.transform = `scaleX(${clamp(game.coreShieldTotal() / game.coreMax, 0, 1)})`;
 
-    this.el.heroHp.style.width = `${clamp(h.hp / h.maxHp, 0, 1) * 100}%`;
+    this.el.heroHp.style.transform = `scaleX(${clamp(h.hp / h.maxHp, 0, 1)})`;
     this.text('hero-hp-text', `${Math.ceil(h.hp)} / ${h.maxHp}`);
     this.text('hero-level-text', `英雄 Lv.${h.level}`);
     this.el.heroDead.classList.toggle('hidden', h.alive);
@@ -314,8 +316,8 @@ const UI = {
         game.bossFadeT = 0.42;
         el.classList.add('leaving');
         this.text('boss-name', '泰坦已歼灭');
-        this.el['boss-bar-cur'].style.width = '0%';
-        this.el['boss-bar-lag'].style.width = '0%';
+        this.el['boss-bar-cur'].style.transform = 'scaleX(0)';
+        this.el['boss-bar-lag'].style.transform = 'scaleX(0)';
         this.text('boss-hp-num', '0');
         this.text('boss-bars-num', '0');
         this._bossTierSig = '';
@@ -376,8 +378,12 @@ const UI = {
     // 血条宽度写入限流到 ~25Hz，避免每帧对 2K 全屏合成层做 style/layout 失效
     if (tierChanged || now - (this._bossBarT || 0) >= 0.04) {
       this._bossBarT = now;
-      this.el['boss-bar-cur'].style.width = `${(clamp(curFill, 0, 1) * 100).toFixed(2)}%`;
-      this.el['boss-bar-lag'].style.width = `${(clamp(lagFill, 0, 1) * 100).toFixed(2)}%`;
+      this.el['boss-bar-cur'].style.transform = `scaleX(${clamp(curFill, 0, 1).toFixed(4)})`;
+      this.el['boss-bar-lag'].style.transform = `scaleX(${clamp(lagFill, 0, 1).toFixed(4)})`;
+      const maxStr = this._bossMaxStr !== undefined && this._bossMaxVal === b.maxHp
+        ? this._bossMaxStr
+        : (this._bossMaxVal = b.maxHp, this._bossMaxStr = this._fmtNum(b.maxHp));
+      this.text('boss-hp-num', `${this._fmtNum(hp)} / ${maxStr}`);
     }
 
     // 破管闪光与 ×N 弹跳
@@ -392,10 +398,6 @@ const UI = {
 
     this.text('boss-bars-num', barsLeft);
     this.text('boss-name', '深渊泰坦 · TITAN');
-    const maxStr = this._bossMaxStr !== undefined && this._bossMaxVal === b.maxHp
-      ? this._bossMaxStr
-      : (this._bossMaxVal = b.maxHp, this._bossMaxStr = this._fmtNum(b.maxHp));
-    this.text('boss-hp-num', `${this._fmtNum(hp)} / ${maxStr}`);
 
     const cntEl = this.el['boss-count'];
     cntEl.classList.toggle('hidden', bosses.length <= 1);

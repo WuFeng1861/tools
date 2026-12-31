@@ -45,9 +45,9 @@ body {
 }
 .bar .fill {
   position: absolute; left: 0; top: 0; height: 100%; width: 100%;
-  background: linear-gradient(90deg, #19e3ff, #39ffa0); box-shadow: 0 0 10px rgba(25, 227, 255, .6); transition: width .15s linear;
+  background: linear-gradient(90deg, #19e3ff, #39ffa0); box-shadow: 0 0 10px rgba(25, 227, 255, .6); transform-origin: left center; transform: scaleX(1); transition: transform .12s linear;
 }
-.bar .shield-fill { position: absolute; left: 0; top: 0; height: 100%; width: 0; background: rgba(79, 140, 255, .75); transition: width .15s linear; }
+.bar .shield-fill { position: absolute; left: 0; top: 0; height: 100%; width: 100%; transform-origin: left center; transform: scaleX(0); background: rgba(79, 140, 255, .75); transition: transform .12s linear; }
 .hud-right { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
 .btn.off { opacity: .5; text-decoration: line-through; }
 .energy {
@@ -92,7 +92,8 @@ body {
   flex: 1; position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden; min-height: 0;
   background: radial-gradient(ellipse at center, #0b1230 0%, #04060f 72%);
 }
-#game { display: block; cursor: none; outline: 1px solid rgba(25, 227, 255, .3); box-shadow: 0 0 48px rgba(25, 227, 255, .14); }
+#bg { position: absolute; left: 50%; top: 50%; z-index: 0; transform: translate(-50%, -50%); pointer-events: none; box-shadow: 0 0 48px rgba(25, 227, 255, .14); }
+#game { position: relative; z-index: 1; display: block; cursor: none; outline: 1px solid rgba(25, 227, 255, .3); }
 /* 扫描线与暗角已烘进画布静态层（rebuildStatic），不再使用覆盖整块舞台、每帧全屏混合一次的伪元素叠加层 */
 
 /* ---------- 英雄 HUD ---------- */
@@ -253,8 +254,9 @@ body {
   background: linear-gradient(90deg, #fff3c4, #ffffff);
   box-shadow: 0 0 10px rgba(255, 244, 194, .85);
 }
+.boss-bar-cur, .boss-bar-lag { transform-origin: left center; will-change: transform; }
 .boss-bar-cur {
-  transition: width .06s linear;
+  transition: transform .05s linear;
   box-shadow: inset 0 3px 4px rgba(255, 255, 255, .38), inset 0 -3px 5px rgba(0, 0, 0, .35);
 }
 .boss-bar-ticks {
@@ -386,7 +388,7 @@ body {
 .slot:hover { border-color: rgba(25, 227, 255, .7); background: rgba(25, 227, 255, .1); }
 .slot.selected { border-color: var(--cyan); box-shadow: 0 0 16px rgba(25, 227, 255, .55); transform: translateY(-3px); background: rgba(25, 227, 255, .14); }
 .slot.unaffordable { opacity: .45; }
-.slot canvas { width: 40px; height: 40px; }
+.slot canvas, .slot img { width: 40px; height: 40px; }
 .slot .name { font-size: 11px; letter-spacing: 1px; }
 .slot .cost { font-size: 11px; color: var(--amber); font-weight: 700; }
 /* 无尽模式“威胁”读数（叠放在波次 / 敌人下方，见 .hud-waves） */
@@ -540,7 +542,7 @@ body {
   #build-bar { gap: 10px; padding: 6px 10px; min-height: 0; }
   #build-slots { overflow: visible; flex-wrap: wrap; gap: 4px; }
   .slot { flex: 0 0 auto; width: 88px; height: 48px; display: grid; grid-template-columns: 28px 1fr; grid-template-rows: 1fr 1fr; column-gap: 4px; align-items: center; justify-items: start; padding: 2px 3px; }
-  .slot canvas { width: 28px; height: 28px; grid-row: 1 / 3; margin-top: 8px; }
+  .slot canvas, .slot img { width: 28px; height: 28px; grid-row: 1 / 3; margin-top: 8px; }
   .slot .name { font-size: 10px; line-height: 1.1; white-space: nowrap; }
   .slot .cost { font-size: 10px; line-height: 1.1; }
   .slot .hotkey { top: 1px; left: 4px; }

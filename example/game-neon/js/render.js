@@ -399,7 +399,27 @@ const RENDERER = { glow: () => null, aura: () => null };
 class Renderer {
   constructor(canvas) {
     this.canvas = canvas;
-    this.ctx = canvas.getContext('2d', { alpha: false });
+    this.ctx = canvas.getContext('2d', { alpha: true });
+    // 常驻静态背景画布：只在地形/建筑底座/范围圈变动或窗口缩放时重绘，浏览器直接以独立 GPU 图层合成
+    this.bgCanvas = document.getElementById('bg');
+    this.bgCtx = this.bgCanvas ? this.bgCanvas.getContext('2d', { alpha: false }) : null;
+    this.enemyEliteSprites = {};
+    // 矩阵去重：连续调用 setTransform 传入完全相同的 6 个参数是空操作，直接跳过以减轻 GPU 命令流；
+    // 任何 restore / translate / transform / rotate / scale 之后失效缓存，保证行为 100% 等价。
+    {
+      const ctx = this.ctx;
+      const rawSetT = ctx.setTransform.bind(ctx);
+      let t0 = 0, t1 = 0, t2 = 0, t3 = 0, t4 = 0, t5 = 0, valid = false;
+      ctx.setTransform = (a, b, c, d, e, f) => {
+        if (valid && t0 === a && t1 === b && t2 === c && t3 === d && t4 === e && t5 === f) return;
+        t0 = a; t1 = b; t2 = c; t3 = d; t4 = e; t5 = f; valid = true;
+        rawSetT(a, b, c, d, e, f);
+      };
+      for (const m of ['restore', 'translate', 'transform', 'rotate', 'scale', 'resetTransform']) {
+        const fn = ctx[m].bind(ctx);
+        ctx[m] = (...args) => { valid = false; return fn(...args); };
+      }
+    }
     this.static = document.createElement('canvas');
     this.glows = {};
     this.auras = {};
@@ -408,6 +428,9 @@ class Renderer {
     this.lines = {};
     this.discs = {};
     this.shapes = {};
+    this._atlas = null; this._atlasCtx = null;
+    this._atlasX = 2; this._atlasY = 2; this._atlasShelfH = 0; this._atlasFull = false;
+    this._affixBars = {}; this._sparkBuckets = []; this._sparkUsed = [];
     this._auraSig = 0;
     this._sortBuf = [];
     this.wallSprite = null;
@@ -429,7 +452,60 @@ class Renderer {
     c.scale(2, 2);
     c.translate(w / 2, h / 2);
     drawFn(c);
+    this._atlasify(cv);
     return cv;
+  }
+
+  // 把所有预烘焙精灵合并到同一张纹理图集：不同离屏 canvas 是不同 GPU 纹理，
+  // 会打断 Skia 批处理导致每个 drawImage 独立切换纹理与提交 draw call。
+  _atlasify(cv) {
+    if (cv._inAtlas !== undefined) return;
+    if (this._atlasFull) { cv._inAtlas = false; return; }
+    if (!this._atlas) {
+      this._atlas = document.createElement('canvas');
+      this._atlas.width = 4096; this._atlas.height = 2048;
+      this._atlasCtx = this._atlas.getContext('2d', { alpha: true });
+    }
+    const w = cv.width, h = cv.height;
+    let px = this._atlasX, py = this._atlasY, sh = this._atlasShelfH;
+    if (px + w + 2 > 4096) { px = 2; py += sh + 2; sh = 0; }
+    if (py + h + 2 > 2048) { this._atlasFull = true; cv._inAtlas = false; return; }
+    this._atlasCtx.drawImage(cv, px, py);
+    this._atlasX = px + w + 2; this._atlasY = py; this._atlasShelfH = Math.max(sh, h);
+    cv._ax = px; cv._ay = py; cv._inAtlas = true;
+    cv._gen = (this._atlasGen = (this._atlasGen || 0) + 1);
+    this._atlasDirty = true;
+  }
+
+  // 优先从图集取样绘制（同纹理连续调用可被 GPU 批处理合并），未入图集则回退原画布
+  _blit(s, x, y, w, h) {
+    const ctx = this.ctx;
+    // 优先用 ImageBitmap 快照（纯静态 GPU 纹理，不触发 <canvas> 源的 RasterCHROMIUM 重光栅）；
+    // 尚未进快照的新精灵回退画原精灵小画布，避免采到图集未上传区域
+    if (s._inAtlas && this._atlasBmp && s._gen <= this._atlasBmpGen) {
+      ctx.drawImage(this._atlasBmp, s._ax, s._ay, s.width, s.height, x, y, w, h);
+    } else ctx.drawImage(s, x, y, w, h);
+  }
+
+  // 将图集 / 静态背景 <canvas> 转成不可变 ImageBitmap（GPU 纹理快照），消除跨画布绘制开销
+  _refreshBitmaps(forceStatic) {
+    if (forceStatic && !this._staticBmpPending) {
+      this._staticBmpPending = true;
+      createImageBitmap(this.static).then(bmp => {
+        if (this._staticBmp) this._staticBmp.close();
+        this._staticBmp = bmp; this._staticBmpPending = false;
+      }).catch(() => { this._staticBmpPending = false; });
+    }
+    if (this._atlasDirty && !this._atlasBmpPending) {
+      const now = performance.now();
+      if (now - (this._atlasBmpT || 0) < 150) return;
+      this._atlasBmpT = now; this._atlasDirty = false; this._atlasBmpPending = true;
+      const gen = this._atlasGen;
+      createImageBitmap(this._atlas).then(bmp => {
+        if (this._atlasBmp) this._atlasBmp.close();
+        this._atlasBmp = bmp; this._atlasBmpGen = gen; this._atlasBmpPending = false;
+      }).catch(() => { this._atlasBmpPending = false; });
+    }
   }
 
   getWallSprite() {
@@ -557,7 +633,22 @@ class Renderer {
     return sp;
   }
 
-  getEnemySprite(type, flashWhite = false) {
+  getEnemySprite(type, flashWhite = false, eliteMode = false) {
+    if (eliteMode && !flashWhite) {
+      let es = this.enemyEliteSprites[type];
+      if (!es) {
+        const def = ENEMIES[type], r = def.r, sm = ELITE.sizeMul;
+        const dim = Math.ceil((r + 18) * 2), glowR = (r + 18) / sm;
+        es = this._makeSprite(dim, dim, c => {
+          const gr = c.createRadialGradient(0, 0, 0, 0, 0, glowR);
+          gr.addColorStop(0, ELITE.color); gr.addColorStop(0.35, withAlpha(ELITE.color, 0.45)); gr.addColorStop(1, withAlpha(ELITE.color, 0));
+          c.fillStyle = gr; c.fillRect(-glowR, -glowR, glowR * 2, glowR * 2);
+          paintEnemyVector(c, type, def, r, 0, 0, false);
+        });
+        this.enemyEliteSprites[type] = es;
+      }
+      return es;
+    }
     const map = flashWhite ? this.enemyFlash : this.enemySprites;
     let sp = map[type];
     if (!sp) {
@@ -582,6 +673,7 @@ class Renderer {
       gr.addColorStop(1, withAlpha(color, 0));
       c.fillStyle = gr;
       c.fillRect(0, 0, 64, 64);
+      this._atlasify(g);
       this.glows[color] = g;
     }
     return g;
@@ -601,6 +693,7 @@ class Renderer {
       gr.addColorStop(1, withAlpha(color, 0));
       c.fillStyle = gr;
       c.fillRect(0, 0, 128, 128);
+      this._atlasify(a);
       this.auras[color] = a;
     }
     return a;
@@ -610,7 +703,7 @@ class Renderer {
     const ctx = this.ctx;
     const prev = ctx.globalAlpha;
     ctx.globalAlpha = alpha;
-    ctx.drawImage(this.glow(color), x - size / 2, y - size / 2, size, size);
+    this._blit(this.glow(color), x - size / 2, y - size / 2, size, size);
     ctx.globalAlpha = prev;
   }
 
@@ -623,6 +716,7 @@ class Renderer {
       const c = d.getContext('2d');
       c.fillStyle = color;
       c.beginPath(); c.arc(16, 16, 15, 0, TAU); c.fill();
+      this._atlasify(d);
       this.discs[color] = d;
     }
     return d;
@@ -644,6 +738,7 @@ class Renderer {
       c.strokeStyle = color; c.lineWidth = lw;
       if (dash) c.setLineDash(dash);
       c.beginPath(); c.arc(0, 0, r, 0, TAU); c.stroke();
+      this._atlasify(s);
       this.rings[key] = s;
     }
     return s;
@@ -653,10 +748,16 @@ class Renderer {
   drawRing(k, ox, oy, x, y, color, r, lw, alpha, rot = 0, dash = null, scale = 1) {
     const ctx = this.ctx;
     const s = this.ringSprite(color, r, lw, dash), half = (s.width / 4) * scale;
-    const ca = Math.cos(rot), sa = Math.sin(rot);
-    ctx.setTransform(k * ca, k * sa, -k * sa, k * ca, ox + k * x, oy + k * y);
     ctx.globalAlpha = alpha;
-    ctx.drawImage(s, -half, -half, half * 2, half * 2);
+    // 无 dash 的实心圆环旋转对称，忽略 rot；非旋转环直接在基础变换下按世界坐标画（setTransform 会被去重合并）
+    if (rot && dash) {
+      const ca = Math.cos(rot), sa = Math.sin(rot);
+      ctx.setTransform(k * ca, k * sa, -k * sa, k * ca, ox + k * x, oy + k * y);
+      this._blit(s, -half, -half, half * 2, half * 2);
+    } else {
+      ctx.setTransform(k, 0, 0, k, ox, oy);
+      this._blit(s, x - half, y - half, half * 2, half * 2);
+    }
   }
 
   streakSprite(color, w) {
@@ -673,6 +774,7 @@ class Renderer {
       c.globalAlpha = 1; c.strokeStyle = '#fff'; c.lineWidth = Math.min(2.2, w);
       c.beginPath(); c.moveTo(cap, H / 2); c.lineTo(L - cap, H / 2); c.stroke();
       s._cap = cap;
+      this._atlasify(s);
       this.streaks[key] = s;
     }
     return s;
@@ -687,7 +789,7 @@ class Renderer {
     const ca = Math.cos(a), sa = Math.sin(a), total = L + cap * 2;
     ctx.setTransform(k * ca, k * sa, -k * sa, k * ca, ox + k * (x1 + x2) / 2, oy + k * (y1 + y2) / 2);
     ctx.globalAlpha = alpha;
-    ctx.drawImage(s, -total / 2, -sh / 2, total, sh);
+    this._blit(s, -total / 2, -sh / 2, total, sh);
   }
 
   // 半径缩放用单位圆环贴图（半径为 64，宽度 lw），用于扩散波纹等动态半径的圆环
@@ -695,9 +797,9 @@ class Renderer {
     const ctx = this.ctx, baseR = 64;
     const s = this.ringSprite(color, baseR, lw, null);
     const half = (s.width / 4) * (rad / baseR);
-    ctx.setTransform(k, 0, 0, k, ox + k * x, oy + k * y);
+    ctx.setTransform(k, 0, 0, k, ox, oy);
     ctx.globalAlpha = alpha;
-    ctx.drawImage(s, -half, -half, half * 2, half * 2);
+    this._blit(s, x - half, y - half, half * 2, half * 2);
   }
 
   // 普通细线贴图（无白芯，用于治疗连线 / 追击线 / 自瞄线），可带虚线
@@ -713,6 +815,7 @@ class Renderer {
       c.strokeStyle = color; c.lineWidth = w; c.lineCap = 'butt';
       if (dash) c.setLineDash(dash);
       c.beginPath(); c.moveTo(0, H / 2); c.lineTo(L, H / 2); c.stroke();
+      this._atlasify(s);
       this.lines[key] = s;
     }
     return s;
@@ -726,7 +829,7 @@ class Renderer {
     const a = Math.atan2(dy, dx), ca = Math.cos(a), sa = Math.sin(a);
     ctx.setTransform(k * ca, k * sa, -k * sa, k * ca, ox + k * (x1 + x2) / 2, oy + k * (y1 + y2) / 2);
     ctx.globalAlpha = alpha;
-    ctx.drawImage(s, -L / 2, -sh / 2, L, sh);
+    this._blit(s, -L / 2, -sh / 2, L, sh);
   }
 
   // 精英词条徽记（圆角框 + 免疫字样）预烘焙贴图
@@ -744,6 +847,21 @@ class Renderer {
         c.fillText(ax.glyph, 0, 0.5);
       });
       this.affixSprites[name] = s;
+    }
+    return s;
+  }
+
+  // 多词条徽记横向组合贴图：词条组合种类很少（最多 3 选 2/3），烘焙成一张后每个精英只画 1 次 drawImage
+  affixBarSprite(affixes, wBar) {
+    const key = affixes.join(',');
+    let s = this._affixBars[key];
+    if (!s) {
+      const list = affixes.slice(), bw = 16, bg = 2;
+      s = this._makeSprite(wBar, 16, c => {
+        const x0 = -wBar / 2;
+        for (let j = 0; j < list.length; j++) c.drawImage(this.affixSprite(list[j]), x0 + j * (bw + bg), -8, bw, bw);
+      });
+      this._affixBars[key] = s;
     }
     return s;
   }
@@ -818,7 +936,7 @@ class Renderer {
     const ca = Math.cos(rot), sa = Math.sin(rot);
     ctx.setTransform(k * ca, k * sa, -k * sa, k * ca, ox + k * x, oy + k * y);
     ctx.globalAlpha = alpha;
-    ctx.drawImage(s, -w, -h, w * 2, h * 2);
+    this._blit(s, -w, -h, w * 2, h * 2);
   }
 
   // ---------- 静态层：背景 / 网格 / 废墟 / 边框 ----------
@@ -877,6 +995,14 @@ class Renderer {
     this.drawCorePlatform(c, game);
     // 光环塔的范围圈烘进静态层，塔增删/升级时由 auraSig 触发重建（见 frame）
     this.drawStaticAuras(c, game, game.towers.length > 25);
+    // 建筑底座与城墙一并烘进背景层：每帧主画布不再重复绘制这 ~120 个静态精灵
+    const baseHalf = 24, baseSize = 48, wSp = this.getWallSprite();
+    for (let i = 0; i < game.towers.length; i++) {
+      const t = game.towers[i];
+      if (t.dead || t.def.field || t.def.trap) continue;
+      if (t.type === 'wall') c.drawImage(wSp, t.cx - TILE / 2, t.cy - TILE / 2, TILE, TILE);
+      else c.drawImage(this.getTowerBase(t.type, t.lvl), t.cx - baseHalf, t.cy - baseHalf, baseSize, baseSize);
+    }
     this._auraSig = this.auraSig(game);
     // 扫描线与暗角直接烘进画布，取代覆盖整个舞台、每帧都要全屏混合一次的 CSS 叠加层
     const w = s.width, h = s.height;
@@ -889,6 +1015,7 @@ class Renderer {
     vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(0.72, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.5)');
     c.fillStyle = vg; c.fillRect(-w / 2, -w / 2, w, w);
     c.restore();
+    this._syncBgLayer();
   }
 
   auraSig(game) {
@@ -896,10 +1023,23 @@ class Renderer {
     const ts = game.towers;
     for (let i = 0; i < ts.length; i++) {
       const t = ts[i];
-      if (t.dead || !t.stats.range || !AURA_TOWER_TYPES.has(t.type)) continue;
-      s = (Math.imul(s, 31) + i * 13 + t.gx * 3 + t.gy * 5 + t.lvl * 11 + (t.stats.range | 0) + t.def.color.charCodeAt(1)) | 0;
+      if (t.def.field || t.def.trap) continue;
+      // 同时覆盖光环范围圈与非光环建筑底座的位置/等级/存活状态（底座也烘进背景层）
+      if (t.dead) { s = (Math.imul(s, 31) + t.gx * 17 + t.gy * 29 + 5) | 0; continue; }
+      s = (Math.imul(s, 31) + i * 13 + t.gx * 3 + t.gy * 5 + t.lvl * 11 + (t.stats.range | 0) + t.def.color.charCodeAt(1) + t.type.charCodeAt(0) * 7) | 0;
     }
     return s;
+  }
+
+  // 把离屏 static 同步到常驻 DOM 背景画布，并同步 CSS 显示尺寸
+  _syncBgLayer() {
+    if (!this.bgCtx) return;
+    const b = this.bgCanvas, s = this.static;
+    if (b.width !== s.width || b.height !== s.height) { b.width = s.width; b.height = s.height; }
+    b.style.width = this.canvas.style.width || (this.canvas.width + 'px');
+    b.style.height = this.canvas.style.height || (this.canvas.height + 'px');
+    this.bgCtx.setTransform(1, 0, 0, 1, 0, 0);
+    this.bgCtx.drawImage(s, 0, 0);
   }
 
   drawStaticAuras(c, game, dense) {
@@ -950,9 +1090,10 @@ class Renderer {
     const ox = sx * k, oy = sy * k;
     this._k = k; this._ox = ox; this._oy = oy;
     if (this.auraSig(game) !== this._auraSig) this.rebuildStatic(game);
-    // 静态层已按物理像素尺寸烘焙，直接 1:1 拷贝（避免被 k 二次放大导致网格与塔错位）
+    else this._refreshBitmaps(false);
+    // 背景由独立常驻 GPU 图层 <canvas id="bg"> 提供，主画布只需清空为透明再画动态实体
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.drawImage(this.static, 0, 0);
+    ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
     ctx.setTransform(k, 0, 0, k, ox, oy);
     this.drawPortals(game, now);
     this.drawCore(game, now);
@@ -992,27 +1133,36 @@ class Renderer {
 
   drawPortals(game, now) {
     const ctx = this.ctx, k = this._k, ox = this._ox, oy = this._oy;
-    const ring = this.portalSprite(), arrow = this.portalArrow();
-    game.level.portals.forEach((p, i) => {
-      const cx = tileC(p.x), cy = tileC(p.y);
+    const ring = this.portalSprite(), glowImg = this.glow(COLORS.red);
+    const portals = game.level.portals;
+    ctx.setTransform(k, 0, 0, k, ox, oy);
+    for (let i = 0; i < portals.length; i++) {
+      const p = portals[i], cx = tileC(p.x), cy = tileC(p.y);
       const vertical = p.side === 'left' || p.side === 'right';
       const pulse = 0.5 + 0.5 * Math.sin(now * 3 + i);
       const gs = 96 + pulse * 16 + p.flash * 50;
-      ctx.setTransform(k, 0, 0, k, ox + k * cx, oy + k * cy);
       ctx.globalAlpha = 0.3 + p.flash * 0.45;
-      ctx.drawImage(this.glow(COLORS.red), -gs / 2, -gs / 2, gs, gs);
+      this._blit(glowImg, cx - gs / 2, cy - gs / 2, gs, gs);
       ctx.globalAlpha = 0.75 + 0.3 * pulse + p.flash * 0.3;
-      if (vertical) ctx.drawImage(ring, -20, -40, 40, 80);
-      else { ctx.setTransform(0, k, -k, 0, ox + k * cx, oy + k * cy); ctx.drawImage(ring, -20, -40, 40, 80); }
-      const d = { left: [1, 0], right: [-1, 0], top: [0, 1], bottom: [0, -1] }[p.side];
-      const a = Math.atan2(d[1], d[0]), ca = Math.cos(a), sa = Math.sin(a);
+      if (vertical) {
+        this._blit(ring, cx - 20, cy - 40, 40, 80);
+      } else {
+        ctx.setTransform(0, k, -k, 0, ox + k * cx, oy + k * cy);
+        this._blit(ring, -20, -40, 40, 80);
+        ctx.setTransform(k, 0, 0, k, ox, oy);
+      }
+      const d = p.side === 'left' ? [1, 0] : p.side === 'right' ? [-1, 0] : p.side === 'top' ? [0, 1] : [0, -1];
+      const arrowSp = this.shapeSprite('portalArrowDir' + d[0] + ',' + d[1], 24, 24, c => {
+        const a = Math.atan2(d[1], d[0]);
+        c.rotate(a);
+        c.drawImage(this.portalArrow(), -7, -10, 14, 20);
+      });
       for (let j = 0; j < 3; j++) {
         const off = ((now * 60 + j * 20) % 60) + 14;
         ctx.globalAlpha = (p.flash > 0 ? 0.9 : 0.35) * (1 - off / 80);
-        ctx.setTransform(k * ca, k * sa, -k * sa, k * ca, ox + k * (cx + d[0] * off), oy + k * (cy + d[1] * off));
-        ctx.drawImage(arrow, -7, -10, 14, 20);
+        this._blit(arrowSp, cx + d[0] * off - 12, cy + d[1] * off - 12, 24, 24);
       }
-    });
+    }
     ctx.globalAlpha = 1;
     ctx.setTransform(k, 0, 0, k, ox, oy);
   }
@@ -1078,7 +1228,7 @@ class Renderer {
       const t = ts[i];
       if (t.dead || !t.stats.range || !AURA_TOWER_TYPES.has(t.type)) continue;
       const r = t.stats.range;
-      ctx.drawImage(this.aura(t.def.color), t.cx - r, t.cy - r, r * 2, r * 2);
+      this._blit(this.aura(t.def.color), t.cx - r, t.cy - r, r * 2, r * 2);
     }
   }
 
@@ -1169,72 +1319,91 @@ class Renderer {
     const wTowFl = this.getWhiteTowerFlash();
     const baseHalf = 24, baseSize = 48;
 
-    // 1. 2× 离屏精灵直接矩阵绘制（零 save/restore、零 roundRect/arcTo 矢量重绘）
+    // 1. 底座与城墙已烘进常驻背景层；此处只画动态陷阱
+    ctx.setTransform(k, 0, 0, k, ox, oy);
+    ctx.globalAlpha = 1;
     for (let i = 0; i < ts.length; i++) {
       const t = ts[i];
       if (t.dead || t.def.field) continue;
-      if (t.def.trap) { this.drawTrap(ctx, game, t, now, k, ox, oy); continue; }
-      if (t.type === 'wall') {
-        const tx = ox + k * t.cx, ty = oy + k * t.cy;
-        ctx.setTransform(k, 0, 0, k, tx, ty);
-        ctx.drawImage(wallSp, -TILE / 2, -TILE / 2, TILE, TILE);
-        if (t.flash > 0) {
-          ctx.globalAlpha = t.flash * 0.8;
-          ctx.drawImage(wWallFl, -TILE / 2, -TILE / 2, TILE, TILE);
-          ctx.globalAlpha = 1;
-        }
-        if (t.hp < t.maxHp) drawBar(ctx, 0, 23, 30, t.hp / t.maxHp);
-        continue;
-      }
+      if (t.def.trap) this.drawTrap(ctx, game, t, now, k, ox, oy);
+    }
 
-      const tx = ox + k * t.cx, ty = oy + k * t.cy;
-      ctx.setTransform(k, 0, 0, k, tx, ty);
-      ctx.drawImage(this.getTowerBase(t.type, t.lvl), -baseHalf, -baseHalf, baseSize, baseSize);
-
-      const tp = t.type;
+    // 2. 转子与塔身装饰：只有旋转转子需要切矩阵（且 setTransform 带连续去重）
+    for (let i = 0; i < ts.length; i++) {
+      const t = ts[i];
+      if (t.dead || t.def.field || t.def.trap || t.type === 'wall') continue;
+      const tp = t.type, tx = ox + k * t.cx, ty = oy + k * t.cy;
       if (tp === 'pulse' || tp === 'laser' || tp === 'missile' || tp === 'cryo' || tp === 'repair' || tp === 'rift' || tp === 'execute') {
         const ang = tp === 'cryo' ? (now + t.anim) * 0.8 : tp === 'repair' ? -(now + t.anim) * 0.8 : (t.angle || 0);
         const cos = Math.cos(ang), sin = Math.sin(ang);
         ctx.setTransform(k * cos, k * sin, -k * sin, k * cos, tx, ty);
-        ctx.drawImage(this.getTowerRotor(tp), -baseHalf, -baseHalf, baseSize, baseSize);
+        ctx.globalAlpha = 1;
+        this._blit(this.getTowerRotor(tp), -baseHalf, -baseHalf, baseSize, baseSize);
       } else if (tp === 'graviton') {
-        ctx.fillStyle = COLORS.amber;
+        ctx.setTransform(k, 0, 0, k, ox, oy);
+        ctx.globalAlpha = 1; ctx.fillStyle = COLORS.amber;
         const tt = now + t.anim;
         for (let j = 0; j < 3; j++) {
           const a = tt * 2.5 + (j * TAU) / 3;
           const r = 9 + 2.5 * Math.sin(tt * 3 + j);
-          ctx.fillRect(Math.cos(a) * r - 2, Math.sin(a) * r - 2, 4, 4);
+          ctx.fillRect(t.cx + Math.cos(a) * r - 2, t.cy + Math.sin(a) * r - 2, 4, 4);
         }
       } else if (tp === 'tesla') {
-        ctx.drawImage(this.glow(COLORS.yellow), -12, -20, 24, 24);
+        ctx.setTransform(k, 0, 0, k, ox, oy); ctx.globalAlpha = 1;
+        this._blit(this.glow(COLORS.yellow), t.cx - 12, t.cy - 20, 24, 24);
       } else if (tp === 'emp') {
         const p = 1 + 0.08 * Math.sin((now + t.anim) * 5);
         this.drawRing(k, ox, oy, t.cx, t.cy, COLORS.violet, 11, 2, 1, 0, null, p);
-        ctx.setTransform(k, 0, 0, k, tx, ty); ctx.globalAlpha = 1;
+        ctx.globalAlpha = 1;
       } else if (tp === 'shield') {
+        ctx.setTransform(k, 0, 0, k, ox, oy); ctx.globalAlpha = 1;
         const ratio = t.poolMax ? clamp((t.pool || 0) / t.poolMax, 0, 1) : 1;
         const bucket = Math.round(ratio * 8) / 8;
         const sp = this.shapeSprite('shieldArc' + bucket, 30, 34, c => {
           if (bucket > 0) { c.strokeStyle = COLORS.white; c.lineWidth = 2.6; c.beginPath(); c.arc(0, 17, 12, Math.PI, Math.PI + Math.PI * bucket); c.stroke(); }
         });
-        ctx.setTransform(k, 0, 0, k, tx, ty);
-        ctx.drawImage(sp, -15, -17 - 14, 30, 34);
-      }
-
-      if (t.def.manual) this.drawManualState(k, ox, oy, t, now);
-
-      if (t.flash > 0) {
-        ctx.setTransform(k, 0, 0, k, tx, ty);
-        ctx.globalAlpha = t.flash * 0.8;
-        ctx.drawImage(wTowFl, -baseHalf, -baseHalf, baseSize, baseSize);
-        ctx.globalAlpha = 1;
-      }
-      if (t.hp < t.maxHp) {
-        ctx.setTransform(k, 0, 0, k, tx, ty);
-        drawBar(ctx, 0, 23, 30, t.hp / t.maxHp);
+        this._blit(sp, t.cx - 15, t.cy - 31, 30, 34);
       }
     }
+
+    // 3. 手动充能环与受击白闪（非旋转，统一基础变换；drawManualState 内部自设矩阵）
+    for (let i = 0; i < ts.length; i++) {
+      const t = ts[i];
+      if (t.dead || t.def.field) continue;
+      if (t.def.manual && !t.def.trap) { ctx.setTransform(k, 0, 0, k, ox, oy); ctx.globalAlpha = 1; this.drawManualState(k, ox, oy, t, now); }
+      if (t.flash > 0) {
+        ctx.setTransform(k, 0, 0, k, ox, oy);
+        ctx.globalAlpha = t.flash * 0.8;
+        if (t.type === 'wall') this._blit(wWallFl, t.cx - TILE / 2, t.cy - TILE / 2, TILE, TILE);
+        else this._blit(wTowFl, t.cx - baseHalf, t.cy - baseHalf, baseSize, baseSize);
+        ctx.globalAlpha = 1;
+      }
+    }
+    // 建筑血条批处理：统一变换下按底色与三档颜色批量 fillRect，不再逐塔 setTransform
     ctx.setTransform(k, 0, 0, k, ox, oy);
+    ctx.globalAlpha = 1;
+    let anyBar = false;
+    ctx.fillStyle = 'rgba(0,0,0,0.6)';
+    for (let i = 0; i < ts.length; i++) {
+      const t = ts[i];
+      if (t.dead || t.hp >= t.maxHp || t.def.field || t.def.trap) continue;
+      anyBar = true;
+      ctx.fillRect(t.cx - 16, t.cy + 22, 32, 5);
+    }
+    if (anyBar) {
+      const barCols = [COLORS.lime, COLORS.yellow, COLORS.red];
+      for (let c = 0; c < 3; c++) {
+        ctx.fillStyle = barCols[c];
+        for (let i = 0; i < ts.length; i++) {
+          const t = ts[i];
+          if (t.dead || t.hp >= t.maxHp || t.def.field || t.def.trap) continue;
+          const rt = clamp(t.hp / t.maxHp, 0, 1);
+          const ci = rt > 0.5 ? 0 : rt > 0.25 ? 1 : 2;
+          if (ci !== c) continue;
+          ctx.fillRect(t.cx - 15, t.cy + 23, 30 * rt, 3);
+        }
+      }
+    }
     if (!game.buildType && game.state === 'playing' && game.mouse.inside) {
       const t = game.towerAt(tileOf(game.mouse.x), tileOf(game.mouse.y));
       if (t) { ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = 1.5; ctx.strokeRect(t.gx * TILE + 2, t.gy * TILE + 2, TILE - 4, TILE - 4); }
@@ -1251,27 +1420,27 @@ class Renderer {
       this.drawRing(k, ox, oy, t.cx, t.cy, COLORS.red, s.range, 1.5, 0.25 + 0.25 * pulse, 0, [8, 6]);
       ctx.setTransform(k, 0, 0, k, tx, ty);
       ctx.globalAlpha = 0.05 + (1 - p) * 0.1;
-      ctx.drawImage(this.aura(COLORS.red), -s.range, -s.range, s.range * 2, s.range * 2);
+      this._blit(this.aura(COLORS.red), -s.range, -s.range, s.range * 2, s.range * 2);
       const ps = 1 + (1 - p) * 0.35 + Math.sin(now * (8 + (1 - p) * 30)) * 0.06;
       ctx.setTransform(k * ps, 0, 0, k * ps, tx, ty);
       ctx.globalAlpha = 1;
-      ctx.drawImage(this.glow(COLORS.red), -22, -22, 44, 44);
-      ctx.drawImage(this.trapBodySprite('bomb'), -28, -28, 56, 56);
+      this._blit(this.glow(COLORS.red), -22, -22, 44, 44);
+      this._blit(this.trapBodySprite('bomb'), -28, -28, 56, 56);
       const cr = 5 + (1 - p) * 3;
-      ctx.drawImage(this.disc(COLORS.red), -cr, 1 - cr, cr * 2, cr * 2);
+      this._blit(this.disc(COLORS.red), -cr, 1 - cr, cr * 2, cr * 2);
       const sp = 4 + Math.sin(now * 40) * 1.5;
-      ctx.drawImage(this.glow('#ffd23f'), 7 - sp, -19 - sp, sp * 2, sp * 2);
+      this._blit(this.glow('#ffd23f'), 7 - sp, -19 - sp, sp * 2, sp * 2);
     } else {
       if (game.selected === t) {
         this.drawRing(k, ox, oy, t.cx, t.cy, withAlpha(t.def.color, 0.7), s.trigger, 1, 1, 0, [4, 4]);
       }
       ctx.setTransform(k, 0, 0, k, tx, ty);
       ctx.globalAlpha = 1;
-      ctx.drawImage(this.glow(t.armed ? '#ffd23f' : '#6b5a1a'), -18, -18, 36, 36);
-      ctx.drawImage(this.trapBodySprite(t.armed ? 'mineOn' : 'mineOff'), -28, -28, 56, 56);
+      this._blit(this.glow(t.armed ? '#ffd23f' : '#6b5a1a'), -18, -18, 36, 36);
+      this._blit(this.trapBodySprite(t.armed ? 'mineOn' : 'mineOff'), -28, -28, 56, 56);
       if (t.armed) {
         ctx.globalAlpha = 0.55 + 0.45 * Math.sin(now * 9);
-        ctx.drawImage(this.disc('#ffd23f'), -4.5, 1 - 4.5, 9, 9);
+        this._blit(this.disc('#ffd23f'), -4.5, 1 - 4.5, 9, 9);
         ctx.globalAlpha = 1;
       } else {
         const prog = clamp(1 - t.arm / s.arm, 0, 1);
@@ -1279,7 +1448,7 @@ class Renderer {
         const arc = this.shapeSprite('mineProg' + bucket, 24, 24, c => {
           if (bucket > 0) { c.strokeStyle = COLORS.amber; c.lineWidth = 2; c.beginPath(); c.arc(0, 0, 7.5, -Math.PI / 2, -Math.PI / 2 + TAU * bucket); c.stroke(); }
         });
-        ctx.drawImage(arc, -12, 1 - 12, 24, 24);
+        this._blit(arc, -12, 1 - 12, 24, 24);
       }
     }
   }
@@ -1297,7 +1466,7 @@ class Renderer {
     if (def.range) {
       const rr = def.range;
       ctx.globalAlpha = 0.55;
-      ctx.drawImage(this.aura(col), cx - rr, cy - rr, rr * 2, rr * 2);
+      this._blit(this.aura(col), cx - rr, cy - rr, rr * 2, rr * 2);
       this.drawRing(k, ox, oy, cx, cy, withAlpha(col, 0.5), rr, 1, 1, 0, [6, 6]);
       ctx.setTransform(k, 0, 0, k, ox, oy);
     }
@@ -1310,17 +1479,17 @@ class Renderer {
       paintFieldBody(ctx, type, {}, 1.3);
     } else if (def.trap) {
       ctx.setTransform(k, 0, 0, k, tx, ty);
-      ctx.drawImage(this.trapBodySprite(type === 'bomb' ? 'bomb' : 'mineOn'), -28, -28, 56, 56);
+      this._blit(this.trapBodySprite(type === 'bomb' ? 'bomb' : 'mineOn'), -28, -28, 56, 56);
     } else if (type === 'wall') {
       ctx.setTransform(k, 0, 0, k, tx, ty);
-      ctx.drawImage(this.getWallSprite(), -TILE / 2, -TILE / 2, TILE, TILE);
+      this._blit(this.getWallSprite(), -TILE / 2, -TILE / 2, TILE, TILE);
     } else {
       ctx.setTransform(k, 0, 0, k, tx, ty);
-      ctx.drawImage(this.getTowerBase(type, 1), -24, -24, 48, 48);
+      this._blit(this.getTowerBase(type, 1), -24, -24, 48, 48);
       const rotor = this.getTowerRotor(type);
       if (type === 'pulse' || type === 'laser' || type === 'missile' || type === 'cryo' || type === 'repair' || type === 'rift' || type === 'execute') {
         ctx.setTransform(0, -k, k, 0, tx, ty);
-        ctx.drawImage(rotor, -24, -24, 48, 48);
+        this._blit(rotor, -24, -24, 48, 48);
       }
     }
     ctx.setTransform(k, 0, 0, k, ox, oy);
@@ -1345,37 +1514,39 @@ class Renderer {
     const eliteGlow = this.glow(ELITE.color);
     const slowCol = 'rgba(155,232,255,0.82)';
     const eliteRingCol = withAlpha(ELITE.color, 0.85);
-    // 1. 2× 离屏精灵直接矩阵绘制；减速环 / 眩晕闪电 / 精英环与徽记全部使用预烘焙贴图，零每帧 stroke
+    // Pass 0：飞行怪地面投影 + 精英金色底光（全部不旋转，单一基础变换连续绘制，画在所有怪物本体之下）
+    ctx.setTransform(k, 0, 0, k, ox, oy);
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = 'rgba(0,0,0,0.35)';
+    for (let i = 0; i < buf.length; i++) {
+      const e = buf[i];
+      if (!e.dead && e.fly) {
+        const r = e.r;
+        ctx.fillRect(e.x - r * 0.8, e.y + 12 - r * 0.35, r * 1.6, r * 0.7);
+      }
+    }
+
+
+    // Pass 1：怪物本体与随本体旋转的细节（每只怪仅 1 次旋转矩阵）
+    ctx.globalAlpha = 1;
     for (let i = 0; i < buf.length; i++) {
       const e = buf[i];
       if (e.dead) continue;
       const r = e.r, tp = e.type;
       const bob = e.fly ? 9 + Math.sin(now * 5 + e.phase) * 3 : 0;
       const ex = e.x, ey = e.y - bob;
-
-      if (e.fly) {
-        ctx.setTransform(k, 0, 0, k, ox + k * e.x, oy + k * (e.y + 12));
-        ctx.fillStyle = 'rgba(0,0,0,0.35)';
-        ctx.fillRect(-r * 0.8, -r * 0.35, r * 1.6, r * 0.7);
-      }
-      if (e.elite) {
-        // 精英：金色底光
-        ctx.setTransform(k, 0, 0, k, ox + k * ex, oy + k * ey);
-        const gs = (r + 18) * 2;
-        ctx.drawImage(eliteGlow, -gs / 2, -gs / 2, gs, gs);
-      }
-
       const ang = e.dirA || 0;
       const cos = Math.cos(ang), sin = Math.sin(ang);
       ctx.setTransform(k * cos, k * sin, -k * sin, k * cos, ox + k * ex, oy + k * ey);
 
-      if (tp === 'boss') ctx.drawImage(bossGlow, -36, -36, 72, 72);
-      const sp = this.getEnemySprite(tp, false);
+      if (tp === 'boss') { ctx.globalAlpha = 1; this._blit(bossGlow, -36, -36, 72, 72); }
+      const sp = e.elite ? this.getEnemySprite(tp, false, true) : this.getEnemySprite(tp, false);
       const sz = sp.width * 0.5 * (e.elite ? ELITE.sizeMul : 1), half = sz * 0.5;
-      ctx.drawImage(sp, -half, -half, sz, sz);
-      if (e.flash > 0) {
+      ctx.globalAlpha = 1;
+      this._blit(sp, -half, -half, sz, sz);
+      if (e.flash > 0.3) {
         ctx.globalAlpha = e.flash * 0.88;
-        ctx.drawImage(this.getEnemySprite(tp, true), -half, -half, sz, sz);
+        this._blit(this.getEnemySprite(tp, true), -half, -half, sz, sz);
         ctx.globalAlpha = 1;
       }
       if (tp === 'bomber') {
@@ -1384,57 +1555,68 @@ class Renderer {
         ctx.fillRect(-3, -3, 6, 6);
         ctx.globalAlpha = 1;
       } else if (tp === 'demolisher') {
-        // 已拆引信显示绿色安全灯；未拆且引信激活时随剩余时间缩短闪烁红光；未进入范围亮琥珀色
         if (e.fuseDefused) {
-          ctx.fillStyle = COLORS.lime;
-          ctx.beginPath(); ctx.arc(0, 0, 3.2, 0, TAU); ctx.fill();
+          this._blit(this.disc(COLORS.lime), -3.2, -3.2, 6.4, 6.4);
         } else {
           const ratio = clamp(e.fuseTimer / (e.def.fuseTime || 8), 0, 1);
           const blinkRate = e.fuseActive ? (6 + (1 - ratio) * 22) : 4;
-          ctx.fillStyle = e.fuseActive ? '#ff2a1a' : '#ffd23f';
           ctx.globalAlpha = 0.45 + (0.5 + 0.5 * Math.sin(now * blinkRate + e.phase)) * 0.55;
-          ctx.beginPath(); ctx.arc(0, 0, 3.5, 0, TAU); ctx.fill();
+          this._blit(this.disc(e.fuseActive ? '#ff2a1a' : '#ffd23f'), -3.5, -3.5, 7, 7);
           ctx.globalAlpha = 1;
         }
       } else if (tp === 'healer') {
-        const c2 = Math.cos(now * 2), s2 = Math.sin(now * 2);
+        const a2 = now * 2, c2 = Math.cos(a2), s2 = Math.sin(a2);
         ctx.setTransform(k * c2, k * s2, -k * s2, k * c2, ox + k * ex, oy + k * ey);
         ctx.fillStyle = COLORS.lime;
         ctx.fillRect(-6, -1.2, 12, 2.4); ctx.fillRect(-1.2, -6, 2.4, 12);
       }
-      if (e.slow > 0.05) this.drawRing(k, ox, oy, e.x, e.y, slowCol, e.r + 3, 1.5, 1);
-      if (e.burn > 0 || e.poison > 0 || e.corrode > 0) {
-        ctx.setTransform(k, 0, 0, k, ox + k * e.x, oy + k * e.y);
-        if (e.burn > 0) {
-          const s = (r + 10) * 2;
-          ctx.globalAlpha = 0.75; ctx.drawImage(this.glow('#ff6a1a'), -s / 2, -s / 2, s, s);
-          ctx.fillStyle = Math.sin(now * 22 + e.phase) > 0 ? '#ffb347' : '#ff5a2a';
-          ctx.fillRect(-3, -r - 6, 3, 5); ctx.fillRect(4, -r - 4, 3, 4);
-        }
-        if (e.poison > 0) {
-          this.drawRing(k, ox, oy, e.x, e.y, '#a4ff3e', e.r + 5, 1.6, 0.85, now * 2, [3, 4]);
-          ctx.setTransform(k, 0, 0, k, ox + k * e.x, oy + k * e.y);
-          ctx.fillStyle = '#c6ff5e'; ctx.beginPath(); ctx.arc(r * 0.6, r * 0.5, 2.2, 0, TAU); ctx.fill();
-        }
-        if (e.corrode > 0) this.drawRing(k, ox, oy, e.x, e.y, 'rgba(61,220,151,0.85)', e.r + 1.5, 1.5, 1);
+    }
+
+    // Pass 2：状态环 / 灼烧光 / 眩晕闪电 / 精英虚线环与词条徽记 / Boss 环 —— 不旋转部分共享基础变换
+    const bolt = this.boltSprite();
+    const burnGlow = this.glow('#ff6a1a'), poisonDot = this.disc('#c6ff5e');
+    ctx.setTransform(k, 0, 0, k, ox, oy);
+    ctx.globalAlpha = 1;
+    for (let i = 0; i < buf.length; i++) {
+      const e = buf[i];
+      if (e.dead) continue;
+      const r = e.r, tp = e.type, ex = e.x, ey = e.y;
+      if (e.slow > 0.05) this.drawRing(k, ox, oy, ex, ey, slowCol, r + 3, 1.5, 1);
+      if (e.burn > 0) {
+        const s = (r + 10) * 2;
+        ctx.setTransform(k, 0, 0, k, ox, oy);
+        ctx.globalAlpha = 0.75; this._blit(burnGlow, ex - s / 2, ey - s / 2, s, s);
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = Math.sin(now * 22 + e.phase) > 0 ? '#ffb347' : '#ff5a2a';
+        ctx.fillRect(ex - 3, ey - r - 6, 3, 5); ctx.fillRect(ex + 4, ey - r - 4, 3, 4);
       }
+      if (e.poison > 0) {
+        this.drawRing(k, ox, oy, ex, ey, '#a4ff3e', r + 5, 1.6, 0.85, now * 2, [3, 4]);
+        ctx.setTransform(k, 0, 0, k, ox, oy);
+        this._blit(poisonDot, ex + r * 0.6 - 2.2, ey + r * 0.5 - 2.2, 4.4, 4.4);
+      }
+      if (e.corrode > 0) this.drawRing(k, ox, oy, ex, ey, 'rgba(61,220,151,0.85)', r + 1.5, 1.5, 1);
       if (e.stun > 0) {
-        const bolt = this.boltSprite(), by = e.y - r - 6;
-        for (const dir of [-1, 1]) {
-          ctx.setTransform(k, 0, 0, k, ox + k * (e.x + dir * r * 0.5), oy + k * by);
-          ctx.globalAlpha = 1;
-          ctx.drawImage(bolt, -6, -5, 12, 10);
-        }
+        ctx.setTransform(k, 0, 0, k, ox, oy);
+        ctx.globalAlpha = 1;
+        const by = ey - r - 6;
+        this._blit(bolt, ex - r * 0.5 - 6, by - 5, 12, 10);
+        this._blit(bolt, ex + r * 0.5 - 6, by - 5, 12, 10);
       }
       if (e.elite) {
-        // 金色旋转虚线环 + 头顶词条徽记（贴图）
         this.drawRing(k, ox, oy, ex, ey, eliteRingCol, r + 5, 1.4, 1, now * 1.6, [6, 5]);
-        ctx.setTransform(k, 0, 0, k, ox + k * e.x, oy + k * e.y);
+        ctx.setTransform(k, 0, 0, k, ox, oy);
         ctx.globalAlpha = 1;
-        const n = e.affixes.length, bw = 16, bg = 2, x0 = -(n * bw + (n - 1) * bg) / 2, by = -r - 31;
-        for (let j = 0; j < n; j++) ctx.drawImage(this.affixSprite(e.affixes[j]), x0 + j * (bw + bg), by, bw, bw);
+        const n = e.affixes.length, bw = 16, bg = 2, wBar = n * bw + (n - 1) * bg;
+        const x0 = ex - wBar / 2, by = ey - r - 31;
+        if (n === 1) this._blit(this.affixSprite(e.affixes[0]), x0, by, bw, bw);
+        else this._blit(this.affixBarSprite(e.affixes, wBar), x0, by, wBar, bw);
       }
-      if (tp === 'boss') this.drawRing(k, ox, oy, ex, ey, '#ff2255', r - 8, 1.8, 0.75, -now * 1.2);
+      if (tp === 'boss') this.drawRing(k, ox, oy, ex, ey, '#ff2255', r - 8, 1.8, 0.75, 0);
+      if (tp === 'demolisher' && !e.fuseDefused && e.fuseActive) {
+        this.drawRing(k, ox, oy, ex, ey, 'rgba(255,106,26,0.85)', r + 7, 1.6, 0.9, now * 5, [4, 3]);
+        ctx.globalAlpha = 1;
+      }
     }
 
     // 血条批处理：统一基础变换下按颜色分组批量 fillRect，避免每只敌人切一次 setTransform / fillStyle
@@ -1459,12 +1641,6 @@ class Renderer {
         ctx.fillRect(bx - 1, by + 5, bw + 2, 4);
         ctx.fillStyle = COLORS.lime;
         ctx.fillRect(bx, by + 6, bw * defRatio, 2.2);
-        if (e.fuseActive) {
-          this.drawRing(k, ox, oy, e.x, e.y, 'rgba(255,106,26,0.85)', e.r + 7, 1.6, 0.9, now * 5, [4, 3]);
-          // drawRing 不还原旋转矩阵与透明度，画完警戒圈立即归位，避免后续血条跟着旋转甩飞
-          ctx.setTransform(k, 0, 0, k, ox, oy);
-          ctx.globalAlpha = 1;
-        }
       }
       if (e.hp >= e.maxHp) continue;
       const w = Math.max(18, e.r * 2);
@@ -1523,7 +1699,7 @@ class Renderer {
     });
     const rr0 = now * 1.5, c0 = Math.cos(rr0), s0 = Math.sin(rr0);
     ctx.save(); ctx.transform(c0, s0, -s0, c0, 0, 0);
-    ctx.drawImage(ringSp, -24, -24, 48, 48);
+    this._blit(ringSp, -24, -24, 48, 48);
     ctx.restore();
     // 机体 + 炮口 + 核心（贴图）
     ctx.rotate(h.aim);
@@ -1531,16 +1707,16 @@ class Renderer {
       c.fillStyle = '#0b2a3a'; c.strokeStyle = COLORS.cyan; c.lineWidth = 2;
       c.beginPath(); c.arc(0, 0, 12, 0, TAU); c.fill(); c.stroke();
     });
-    ctx.drawImage(bodySp, -16, -16, 32, 32);
+    this._blit(bodySp, -16, -16, 32, 32);
     const noseSp = this.shapeSprite('heroNose', 22, 16, c => {
       c.fillStyle = COLORS.cyan;
       c.beginPath(); c.moveTo(7, 0); c.lineTo(-7, -6); c.lineTo(-7, 6); c.closePath(); c.fill();
     });
     const rec = h.recoil * 2;
-    ctx.drawImage(noseSp, 13 - rec, -8, 22, 16);
+    this._blit(noseSp, 13 - rec, -8, 22, 16);
     const cr = 4 + Math.sin(now * 8) * 0.8;
-    ctx.drawImage(this.disc(COLORS.white), -cr, -cr, cr * 2, cr * 2);
-    if (h.flash > 0) { ctx.globalAlpha = h.flash; ctx.drawImage(this.glow(COLORS.red), -16, -16, 32, 32); }
+    this._blit(this.disc(COLORS.white), -cr, -cr, cr * 2, cr * 2);
+    if (h.flash > 0) { ctx.globalAlpha = h.flash; this._blit(this.glow(COLORS.red), -16, -16, 32, 32); }
     ctx.restore();
     ctx.globalAlpha = 1;
   }
@@ -1604,11 +1780,11 @@ class Renderer {
 
     // 弹道辉光
     ctx.setTransform(k, 0, 0, k, ox, oy);
+    ctx.globalAlpha = 0.55;
     for (let i = 0; i < game.projectiles.length; i++) {
       const p = game.projectiles[i];
       const gs = p.kind === 'missile' ? 24 : 18;
-      ctx.globalAlpha = 0.55;
-      ctx.drawImage(this.glow(p.color), p.x - gs / 2, p.y - gs / 2, gs, gs);
+      this._blit(this.glow(p.color), p.x - gs / 2, p.y - gs / 2, gs, gs);
     }
 
     ctx.restore();
@@ -1624,8 +1800,8 @@ class Renderer {
       const cos = Math.cos(p.a), sin = Math.sin(p.a);
       ctx.setTransform(k * cos, k * sin, -k * sin, k * cos, ox + k * p.x, oy + k * p.y);
       ctx.globalAlpha = 1;
-      if (p.kind === 'missile') ctx.drawImage(this.missileSprite(), -11, -6, 22, 12);
-      else ctx.drawImage(this.projectileSprite(p.color), -10, -6, 20, 12);
+      if (p.kind === 'missile') this._blit(this.missileSprite(), -11, -6, 22, 12);
+      else this._blit(this.projectileSprite(p.color), -10, -6, 20, 12);
     }
     ctx.setTransform(k, 0, 0, k, ox, oy);
   }
@@ -1633,51 +1809,79 @@ class Renderer {
   drawParticles(game) {
     const ctx = this.ctx, k = this._k, ox = this._ox, oy = this._oy;
     const pts = game.particles;
-    // 1. 非叠加粒子（贴图 / fillRect）
+    // 1. 非叠加粒子：全程单一变换，省去逐粒子 setTransform（小碎块不旋转视觉无差别）
+    ctx.setTransform(k, 0, 0, k, ox, oy);
+    const dmap = this._debrisMap || (this._debrisMap = new Map());
+    dmap.clear();
     for (let i = 0; i < pts.length; i++) {
       const p = pts[i];
       const a = clamp(p.life / p.max, 0, 1);
       if (p.type === 'smoke' || p.type === 'snow') {
         const r = p.type === 'smoke' ? p.size * (1.6 - a * 0.6) : p.size;
-        const rk = r * k;
-        ctx.setTransform(1, 0, 0, 1, ox + k * p.x, oy + k * p.y);
         ctx.globalAlpha = p.type === 'smoke' ? a * 0.45 : a * 0.75;
-        ctx.drawImage(this.disc(p.color), -rk, -rk, rk * 2, rk * 2);
+        this._blit(this.disc(p.color), p.x - r, p.y - r, r * 2, r * 2);
       } else if (p.type === 'debris') {
-        const cos = Math.cos(p.rot), sin = Math.sin(p.rot);
-        ctx.setTransform(k * cos, k * sin, -k * sin, k * cos, ox + k * p.x, oy + k * p.y);
-        ctx.globalAlpha = a; ctx.fillStyle = p.color;
-        ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size);
+        const ab = a > 0.66 ? 1 : a > 0.33 ? 0.66 : 0.33;
+        const key = p.color + '|' + ab;
+        let d = dmap.get(key);
+        if (!d) { d = { col: p.color, a: ab, arr: [] }; dmap.set(key, d); }
+        const s = p.size, rA = d.arr;
+        rA.push(p.x - s * 0.5, p.y - s * 0.5, s);
       } else if (p.type === 'heal') {
         const sp = this.shapeSprite('plus-' + p.color, 16, 16, c => {
           c.strokeStyle = p.color; c.lineWidth = 2;
           c.beginPath(); c.moveTo(-4, 0); c.lineTo(4, 0); c.moveTo(0, -4); c.lineTo(0, 4); c.stroke();
         });
         const sz = p.size * 2;
-        ctx.setTransform(k, 0, 0, k, ox + k * p.x, oy + k * p.y);
         ctx.globalAlpha = a * 0.85;
-        ctx.drawImage(sp, -sz / 2, -sz / 2, sz, sz);
+        this._blit(sp, p.x - sz * 0.5, p.y - sz * 0.5, sz, sz);
       } else if (p.type === 'ghost') {
         this.drawRing(k, ox, oy, p.x, p.y, p.color, p.size, 2, a * 0.5);
       }
     }
-    // 2. 叠加发光粒子（单次 lighter 通道）
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
+    // 碎块按颜色分桶批量画，透明度取桶内均值近似（同颜色碎块寿命接近，视觉无差）
+    for (const d of dmap.values()) {
+      ctx.fillStyle = d.col; ctx.globalAlpha = d.a;
+      const arr = d.arr;
+      for (let j = 0; j < arr.length; j += 3) ctx.fillRect(arr[j], arr[j + 1], arr[j + 2], arr[j + 2]);
+    }
+    ctx.globalAlpha = 1;
+    // 2. 叠加发光粒子：火花按「颜色 + 4 档透明度」分桶批量 fillRect（同桶合并为一次 drawRect），
+    //    且全部在世界坐标绘制（单一变换），消除上百次 setTransform / fillStyle 切换。
+    const buckets = this._sparkBuckets, bmap = new Map();
+    for (let i = 0; i < buckets.length; i++) buckets[i].arr.length = 0;
     for (let i = 0; i < pts.length; i++) {
       const p = pts[i];
-      if (p.type === 'spark') {
-        const a = clamp(p.life / p.max, 0, 1);
-        const sz = p.size * a + 0.8;
-        ctx.setTransform(k, 0, 0, k, ox + k * p.x, oy + k * p.y);
-        ctx.globalAlpha = a; ctx.fillStyle = p.color;
-        ctx.fillRect(-sz * 0.5, -sz * 0.5, sz, sz);
-      } else if (p.type === 'flash') {
+      if (p.type !== 'spark') continue;
+      const a = clamp(p.life / p.max, 0, 1);
+      const ab = Math.max(1, Math.min(4, Math.ceil(a * 4)));
+      const key = p.color + '|' + ab;
+      let b = bmap.get(key);
+      if (!b) {
+        b = buckets.find(x => x.key === key);
+        if (!b) { b = { key, color: p.color, alpha: ab / 4, arr: [] }; buckets.push(b); }
+        bmap.set(key, b);
+      }
+      const sz = p.size * a + 0.8;
+      b.arr.push(p.x - sz * 0.5, p.y - sz * 0.5, sz);
+    }
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.setTransform(k, 0, 0, k, ox, oy);
+    for (let bi = 0; bi < buckets.length; bi++) {
+      const b = buckets[bi], arr = b.arr;
+      if (!arr.length) continue;
+      ctx.fillStyle = b.color;
+      ctx.globalAlpha = b.alpha;
+      for (let j = 0; j < arr.length; j += 3) ctx.fillRect(arr[j], arr[j + 1], arr[j + 2], arr[j + 2]);
+    }
+    for (let i = 0; i < pts.length; i++) {
+      const p = pts[i];
+      if (p.type === 'flash') {
         const a = clamp(p.life / p.max, 0, 1);
         const sz = p.size * 2;
-        ctx.setTransform(k, 0, 0, k, ox + k * p.x, oy + k * p.y);
         ctx.globalAlpha = a * 0.85;
-        ctx.drawImage(this.glow(p.color), -sz / 2, -sz / 2, sz, sz);
+        this._blit(this.glow(p.color), p.x - sz / 2, p.y - sz / 2, sz, sz);
       }
     }
     ctx.restore();
@@ -1687,12 +1891,15 @@ class Renderer {
 
   drawFloats(game) {
     const ctx = this.ctx;
+    ctx.setTransform(this._k, 0, 0, this._k, this._ox, this._oy);
     ctx.textAlign = 'center';
+    ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.7)';
+    let lastFont = '';
     for (const f of game.floats) {
       const a = clamp(1 - f.t / f.dur, 0, 1);
       ctx.globalAlpha = Math.min(1, a * 1.5);
-      ctx.font = `bold ${f.size}px "Segoe UI", "Microsoft YaHei", sans-serif`;
-      ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.7)';
+      const font = f._font || (f._font = `bold ${f.size}px "Segoe UI", "Microsoft YaHei", sans-serif`);
+      if (font !== lastFont) { ctx.font = font; lastFont = font; }
       const y = f.y - f.t * 36;
       ctx.strokeText(f.text, f.x, y);
       ctx.fillStyle = f.color; ctx.fillText(f.text, f.x, y);
@@ -1802,6 +2009,18 @@ class Renderer {
   }
 
   // ---------- UI 小图标 ----------
+  // 建造栏静态图标转 dataURL 供 <img> 显示：避免约 20 个独立 GPU 画布图层各开一个合成 RenderPass
+  iconDataURL(type) {
+    this._iconUrls = this._iconUrls || {};
+    if (!this._iconUrls[type]) {
+      const cv = document.createElement('canvas');
+      cv.width = 40; cv.height = 40;
+      this.drawIcon(cv, type);
+      this._iconUrls[type] = cv.toDataURL();
+    }
+    return this._iconUrls[type];
+  }
+
   drawIcon(canvas, type) {
     const c = canvas.getContext('2d');
     c.clearRect(0, 0, canvas.width, canvas.height);

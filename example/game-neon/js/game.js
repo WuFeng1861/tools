@@ -1507,24 +1507,29 @@ class Game {
   adaptQuality(frameMs) {
     if (this.state !== 'playing' || frameMs <= 0 || frameMs > 120) { this._rsAcc = 0; this._rsN = 0; return; }
     this._rsAcc += frameMs; this._rsN++;
-    if (this._rsAcc < 1200) return;
+    if (this._rsAcc < 1000) return;
     const fps = 1000 / (this._rsAcc / this._rsN);
     this._rsAcc = 0; this._rsN = 0;
     const hz = this.perf.screenHz;
-    const lowFps = hz ? hz * 0.58 : 50;   // 低于该帧率视为 GPU 吃紧（如 144Hz 下 <83.5）
-    const okFps = hz ? hz * 0.86 : 58;    // 接近刷新率才尝试升回分辨率
+    // 高刷屏（120/144Hz 等）按刷新率比例设阈值：原 0.58 阈值（144Hz 下 <83.5）在 144Hz 掉到 ~90 帧时永不触发
+    const hiHz = hz >= 100;
+    const lowFps = hz ? hz * (hiHz ? 0.86 : 0.72) : 50;
+    const okFps = hz ? hz * (hiHz ? 0.96 : 0.88) : 58;
     if (fps < lowFps) {
       this._rsGood = 0;
       if (++this._rsBad >= 2 && this.renderScale > 0.6) {
         this._rsBad = 0;
-        this.renderScale = Math.max(0.6, Math.round(this.renderScale * 0.84 * 100) / 100);
+        // 记录本次未达标的上限分辨率，防止在两档之间来回震荡
+        this._rsCap = Math.min(this._rsCap || 1, this.renderScale);
+        this.renderScale = Math.max(0.6, Math.round(this.renderScale * 0.92 * 100) / 100);
         this.resize();
       }
     } else if (fps >= okFps) {
       this._rsBad = 0;
-      if (++this._rsGood >= 4 && this.renderScale < 1) {
+      const cap = Math.min(1, (this._rsCap || 1) * 0.94);
+      if (++this._rsGood >= 6 && this.renderScale < cap) {
         this._rsGood = 0;
-        this.renderScale = Math.min(1, Math.round((this.renderScale * 1.08 + 0.01) * 100) / 100);
+        this.renderScale = Math.min(cap, Math.round((this.renderScale * 1.05 + 0.01) * 100) / 100);
         this.resize();
       }
     } else {
